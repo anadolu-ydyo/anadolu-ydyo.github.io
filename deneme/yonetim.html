@@ -484,7 +484,8 @@ function vSinavListe() {
       <td>${s.kalan == null ? '—' : s.kalan >= 0 ? s.kalan + ' gün' : 'geçti'}</td><td><span class="pill ${(DUR[s.durum] || ['p-mut'])[0]}">${sE((DUR[s.durum] || ['', s.durum])[1])}</span></td><td class="small">${sE(s.guncelleme || '')} · ${sE(s.guncelleyen || '')}</td>
       <td><button class="btn sm" data-sact="ac" data-id="${sE(s.id)}">Aç</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="small muted">Henüz sınav oluşturulmadı.</p>'}
     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><label class="f">Yeni sınav türü<select id="sYeniTur" style="width:auto"><option value="">Seçin…</option>${SG.turler.map(t => `<option value="${t.id}">${sE(t.ad)}</option>`).join('')}</select></label>
-      <label class="f" style="flex:1 1 260px">Sınav adı (boş bırakılırsa dönem + tür)<input id="sYeniAd" placeholder="ör. 2026-27 Güz Erasmus Sınavı"></label><button class="btn" data-sact="yeni">Oluştur</button></div></div>`;
+      <label class="f" style="flex:1 1 260px">Sınav adı (boş bırakılırsa dönem + tür)<input id="sYeniAd" placeholder="ör. 2026-27 Güz Erasmus Sınavı"></label><button class="btn" data-sact="yeni">Oluştur</button></div>
+    <div class="row" style="gap:8px"><button class="btn sm ghost" data-wact="sayGoster">Yıl boyu writing kâğıt sayıları</button></div>${vWSayilar()}</div>`;
 }
 /* ---------- bölümler ---------- */
 function vBolumler() {
@@ -951,7 +952,7 @@ function vWTarama() {
     ${oz ? `<div class="small">${oz}</div>` : ''}${ilerl}${tl}${rap}</div></details>`;
 }
 /* ---------- Kâğıtları grader'lara dağıtma (S19 4. adım; 27.11.2026) ---------- */
-let wGrad = null, wGradSid = '', wDMsg = '', wU = null, wUSec = {}, wUMsg = '';
+let wGrad = null, wGradSid = '', wDMsg = '', wU = null, wUSec = {}, wUMsg = '', wHoc = null, wDeg = {}, wKR = null, wKRMsg = '', wKRAc = null, wKRF = null, wSay = null;
 async function wGradAl() { const r = await run('apiSinavIslem', ot, 'wKagitGradDurum', { id: SD.id }); if (!r.err && !r.hata) { wGrad = r.grad; wGradSid = SD.id; } }
 function vWDagit() {
   const W = SD.writing, T = W.tarama; if (!W.kagit || !T || !T.sayfa) return '';
@@ -968,15 +969,63 @@ function vWDagit() {
     ${oz ? `<div class="small">${oz}</div>` : ''}${tablo}${G ? vWUcuncu(G) : ''}</div></details>`;
 }
 function vWUcuncu(G) {
-  const U = wU && wU.sid === SD.id ? wU : null, DUR = { tamam: 'not kesin', bildirim: 'bildirim (birim karar verir)', ucuncu: 'puan bekleniyor', bekliyor: 'bekliyor' };
+  const U = wU && wU.sid === SD.id ? wU : null, DUR = { tamam: 'not kesin', karar: 'not kesin (birim kararı)', bildirim: 'birim kararı bekliyor', ucuncu: 'puan bekleniyor', bekliyor: 'bekliyor' };
   const oner = U && U.gerek.length ? `<div style="overflow:auto;max-height:320px"><table class="tbl small"><tr><th>Kâğıt no</th><th>Bakılacak bentler</th><th>3. grader</th></tr>${U.gerek.map(k => `<tr><td>${sE(k.noB)}</td><td>${sE(k.bentAd)}</td><td>${k.adaylar.length ? `<select data-wu="${k.no}" style="width:auto"><option value="">– atama –</option>${k.adaylar.map(a => `<option value="${sE(a.e)}" ${(wUSec[k.no] ?? k.oneri) === a.e ? 'selected' : ''}>${sE(a.ad)} (yıl boyu ${a.yil} kâğıt)</option>`).join('')}</select>` : '<span class="small">uygun aday yok</span>'}</td></tr>`).join('')}</table></div>
       <div class="row" style="gap:8px"><button class="btn sm" data-wact="u3ata">Onayla ve 3. grader'lara gönder</button></div>` : U ? '<p class="small" style="margin:0">Şu an 3. grader\'a gönderilecek yeni kâğıt yok.</p>' : '';
-  const at = U && U.atanmis.length ? `<div style="overflow:auto;max-height:240px"><table class="tbl small"><tr><th>Kâğıt no</th><th>3. grader</th><th>Bentler</th><th>Puan</th><th>Sonuç</th></tr>${U.atanmis.map(a => `<tr><td>${sE(a.noB)}</td><td>${sE(a.ad)}</td><td>${a.bentler.length === 4 ? 'bütün kâğıt' : a.bentler.map(i => ['Content', 'Organization', 'Grammatical Competence', 'Lexical Competence'][i]).join(', ')}</td><td>${a.puan ? 'girildi' : 'bekleniyor'}</td><td>${sE(DUR[a.durum] || a.durum)}</td></tr>`).join('')}</table></div>` : '';
+  const degH = a => a.puan ? '' : `<div class="row" style="gap:4px;flex-wrap:nowrap;margin-top:3px"><select data-wdeg="${a.no}" style="width:auto;font-size:12px"><option value="">Değiştir…</option>${(wHoc || []).filter(h => h.e !== a.e && !(a.haric || []).includes(h.e)).map(h => `<option value="${sE(h.e)}" ${wDeg[a.no] === h.e ? 'selected' : ''}>${sE(h.ad)}</option>`).join('')}</select><button class="btn sm ghost" data-wact="u3deg" data-no="${a.no}">Ata</button></div>`;
+  const at = U && U.atanmis.length ? `<div style="overflow:auto;max-height:280px"><table class="tbl small"><tr><th>Kâğıt no</th><th>3. grader</th><th>Bentler</th><th>Puan</th><th>Sonuç</th></tr>${U.atanmis.map(a => `<tr><td>${sE(a.noB)}</td><td>${sE(a.ad)}${degH(a)}</td><td>${a.bentler.length === 4 ? 'bütün kâğıt' : a.bentler.map(i => ['Content', 'Organization', 'Grammatical Competence', 'Lexical Competence'][i]).join(', ')}</td><td>${a.puan ? 'girildi' : 'bekleniyor'}</td><td>${sE(DUR[a.durum] || a.durum)}</td></tr>`).join('')}</table></div>` : '';
   return `<div class="panel stack" style="gap:8px"><b class="small">3. grader</b>
     <p class="small muted" style="margin:0">İki grader arasında bir bentte 2 ya da daha fazla fark (ya da özel durum uyuşmazlığı) olan kâğıtlar, görev listesindeki "Olası 3. grader"lardan birine gönderilir: o kâğıdın grader-1/2'si olmayan, yıl boyu en az kâğıt okuyan önce (kişi başı en çok ${U ? U.kisi : 10} kâğıt). 3. grader yalnız istenen bentleri görür ve puanlar; diğer grader'ların notlarını ve adlarını görmez. Öneriyi değiştirebilirsiniz.</p>
     ${wUMsg ? `<div class="note n-ok small">${sE(wUMsg)}</div>` : ''}${U && U.uyari.length ? `<div class="note n-hl small">${U.uyari.map(sE).join('<br>')}</div>` : ''}
     <div class="row" style="gap:8px"><button class="btn sm ${U ? 'ghost' : ''}" data-wact="u3oner">3. grader önerisini hazırla</button>${G.ucuncu ? `<span class="small">${G.ucuncu} kâğıt 3. grader'da ya da bekliyor</span>` : ''}</div>
-    ${U ? `<div class="small muted">Olası 3. grader sayısı: ${U.olasi}${U.olasi ? '' : ' – görev listesine "Olası 3. grader" satırı ekleyin'}</div>` : ''}${oner}${at}</div>`;
+    ${U ? `<div class="small muted">Olası 3. grader sayısı: ${U.olasi}${U.olasi ? '' : ' – görev listesine "Olası 3. grader" satırı ekleyin'}</div>` : ''}${oner}${at}
+    ${U && U.atanmis.some(a => !a.puan) ? '<p class="small muted" style="margin:0">Mazeret: hoca portaldan mazeret bildirmez; size ulaşırsa puanlamadığı kâğıdı "Değiştir…" listesinden başka bir hocaya atayın (iki hocaya da portal bildirimi gider).</p>' : ''}
+    ${U && U.atanmis.length ? '<p class="small muted" style="margin:0">E-postalar: 8. bölüm › "3. grader görevi (atanan hocalara)" ve "3. grader görevi yok (atanmayan olası 3. grader\'lara)" – önizle, alıcıları onayla, gönder.</p>' : ''}</div>
+    ${vWKarar()}`;
+}
+/* ---------- Birim kararı (bildirim) – MehDer 9.12.2026 ---------- */
+const W_BENT_AD = ['Content', 'Organization', 'Grammatical Competence', 'Lexical Competence'];
+const W_OZ_AD = { ezber: 'Ezber (5)', az: 'Çok az cümle (5)', bos: 'Boş kâğıt (1)' };
+function wPuanStr(p, bent) { if (!p) return '—'; if (p.oz) return 'Özel: ' + (W_OZ_AD[p.oz] || p.oz); return p.b.map((v, i) => (bent && !bent.includes(i)) ? '·' : (v == null ? '·' : v)).join(' – '); }
+function vWKarar() {
+  const K = wKR && wKR.sid === SD.id ? wKR.liste : null, bek = K ? K.filter(k => !k.karar).length : 0;
+  const satir = k => {
+    const ac = wKRAc === k.no, f = wKRF || { b: [0, 0, 0, 0], oz: '', ac: '' };
+    const g = k.g.map((x, i) => `<tr><td>${i + 1}. grader</td><td>${x ? sE(wPuanStr(x.puan, x.bentler)) : '—'}</td></tr>`).join('');
+    const form = !ac ? '' : `<div class="panel stack" style="gap:6px;margin-top:6px"><b class="small">Birimin ortak notu</b>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${W_BENT_AD.map((ad, i) => `<label class="f small">${ad}<select data-wkrb="${i}" style="width:auto"><option value="">–</option>${[1, 2, 3, 4, 5].map(v => `<option ${f.b[i] === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
+        <label class="f small">Ya da özel durum<select data-wkroz style="width:auto"><option value="">Yok</option>${Object.keys(W_OZ_AD).map(o => `<option value="${o}" ${f.oz === o ? 'selected' : ''}>${W_OZ_AD[o]}</option>`).join('')}</select></label></div>
+      <label class="f small">Açıklama (zorunlu; ör. birim toplantısı tarihi)<input data-wkrac value="${sE(f.ac)}"></label>
+      <div class="row" style="gap:6px"><button class="btn sm" data-wact="krret" data-no="${k.no}">Birimin notunu kaydet</button><button class="btn sm ghost" data-wact="krvaz">Vazgeç</button></div></div>`;
+    return `<div class="panel stack" style="gap:6px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>NO <a href="#" data-wgoster="${k.no}" data-wsayfa="1">${sE(k.noB)}</a>${k.lv ? ' · ' + sE(k.lv) : ''}</b>
+      ${k.karar ? `<span class="pill p-ok">${k.karar.karar === 'onay' ? 'Onaylandı' : 'Birimin notu'}: ${k.karar.son} · ${sE(k.karar.kim)} · ${sE(k.karar.zaman)}</span>` : '<span class="pill p-warn">karar bekliyor</span>'}</div>
+      <p class="small muted" style="margin:0">${sE(k.neden || '')}</p>
+      <table class="tbl small"><tr><th></th><th>Puanlar (C – O – G – L)</th></tr>${g}<tr><td><b>Hesaplanan</b></td><td><b>${k.hesap.n20} / 20 = ${k.hesap.n100}</b></td></tr></table>
+      ${k.karar && k.karar.aciklama ? `<p class="small" style="margin:0">Açıklama: ${sE(k.karar.aciklama)}</p>` : ''}
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm${k.karar ? ' ghost' : ''}" data-wact="kronay" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button><button class="btn sm ghost" data-wact="kraç" data-no="${k.no}">Reddet ve birimin notunu gir</button></div>${form}</div>`;
+  };
+  return `<div class="panel stack" style="gap:8px"><b class="small">Birim kararı bekleyen kâğıtlar${K ? ` (${bek} bekliyor, ${K.length - bek} karar verildi)` : ''}</b>
+    <p class="small muted" style="margin:0">3. grader'ın notu en yakın grader'dan da 2 ya da daha fazla uzaksa (ya da özel durum uyuşmazlığında normal puanlayan grader ile 3. grader arasında fark 2 ya da daha fazlaysa) notu birim belirler: hesaplanan notu onaylar ya da reddedip ortak notu girer. Birim üyeleri de kendi portallarında ("Writing kâğıtlarım") karar verebilir; grader adları gösterilmez. Karar verilene kadar not "bekliyor"dur.</p>
+    ${wKRMsg ? `<div class="note n-ok small">${sE(wKRMsg)}</div>` : ''}
+    <div class="row" style="gap:8px"><button class="btn sm ghost" data-wact="krliste">${K ? 'Listeyi yenile' : 'Listeyi göster'}</button></div>
+    ${K ? (K.length ? K.map(satir).join('') : '<p class="small" style="margin:0">Birim kararı gereken kâğıt yok.</p>') : ''}</div>`;
+}
+/* ---------- Yıl boyu writing kâğıt sayıları – MehDer 9.12.2026 ---------- */
+function vWSayilar() {
+  if (!wSay) return '';
+  const S = wSay.sinavlar, H = wSay.hocalar;
+  return `<div class="panel stack" style="gap:8px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>Yıl boyu writing kâğıt sayıları (${H.length} hoca)</b><div class="row" style="gap:6px"><button class="btn sm ghost" data-wact="sayExcel">Excel indir</button><button class="btn sm ghost" data-wact="sayKapat">Kapat</button></div></div>
+    <p class="small muted" style="margin:0">Bütün sınavlarda hocalara atanan writing kâğıtları (grader-1, grader-2, 3. grader). Az okuyan önce 3. grader olur. Görevi başkasına geçen atamalar sayılmaz.</p>
+    <div class="scroll" style="max-height:420px"><table class="tt"><thead><tr><th>Hoca</th><th>Toplam</th><th>Grader-1</th><th>Grader-2</th><th>3. grader</th><th>Puanlanan</th>${S.map(x => `<th>${sE(x.ad)}</th>`).join('')}</tr></thead><tbody>
+    ${H.map(h => `<tr><td>${sE(h.ad)}</td><td><b>${h.top}</b></td><td>${h.r[1]}</td><td>${h.r[2]}</td><td>${h.r[3]}</td><td>${h.puan}</td>${S.map(x => { const v = h.s[x.id]; return `<td>${v ? v[1] + v[2] + v[3] : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+function wSayExcel() {
+  if (typeof XLSX === 'undefined') return bilgi('Excel kütüphanesi yüklenemedi; sayfayı yenileyin.');
+  const S = wSay.sinavlar, H = wSay.hocalar;
+  const r1 = [['Yıl boyu writing kâğıt sayıları'], [], ['Hoca', 'E-posta', 'Toplam', 'Grader-1', 'Grader-2', '3. grader', 'Puanlanan'].concat(S.map(x => x.ad))].concat(H.map(h => [h.ad, h.e, h.top, h.r[1], h.r[2], h.r[3], h.puan].concat(S.map(x => { const v = h.s[x.id]; return v ? v[1] + v[2] + v[3] : 0; }))));
+  const r2 = [['Hoca', 'Sınav', 'Grader-1', 'Grader-2', '3. grader']]; H.forEach(h => S.forEach(x => { const v = h.s[x.id]; if (v) r2.push([h.ad, x.ad, v[1], v[2], v[3]]); }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r1), 'Hoca bazında'); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(r2), 'Hoca × sınav');
+  XLSX.writeFile(wb, 'Writing Kâğıt Sayıları (' + new Date().toLocaleDateString('tr-TR') + ').xlsx');
 }
 async function wGosterAc(no, sayfa, orj) {
   const r = await run('apiSinavIslem', ot, 'wKagitTaramaGoster', { id: SD.id, no, sayfa, orj }); if (r.err || r.hata) return bilgi(r.hata || r.err);
@@ -1074,10 +1123,15 @@ async function wListeIndir() {
   const K = r.kagit, rows = [[SD.ad + ' – Writing kâğıt numaraları (GİZLİ: numara → öğrenci eşleşmesi; grader\'larla paylaşılmaz)'], [], ['Kâğıt no', 'Öğrenci no', 'Ad Soyad', 'Düzey', 'Sınıf', 'Derslik', 'Sıra']].concat(K.liste.map(k => [k.noB, k.ogr, k.ad, k.lv, k.cls, k.derslik, k.sira]));
   const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows); XLSX.utils.book_append_sheet(wb, ws, 'Kâğıt numaraları'); XLSX.writeFile(wb, SD.ad + ' – Writing kâğıt numaraları (GİZLİ).xlsx');
 }
-document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.wu) wUSec[e.target.dataset.wu] = e.target.value; if (e.target.id === 'wDerslik') wDerslik = e.target.value; if (e.target.dataset && e.target.dataset.wab && wAy) wAySet(e.target.dataset.wab, e.target.checked); });
+document.addEventListener('change', e => { const ds = e.target.dataset || {}; if (ds.wdeg) wDeg[ds.wdeg] = e.target.value;
+  if (wKRF && ds.wkrb != null) { wKRF.b[Number(ds.wkrb)] = Number(e.target.value) || 0; if (e.target.value) wKRF.oz = ''; }
+  if (wKRF && ds.wkroz != null) wKRF.oz = e.target.value;
+  if (wKRF && ds.wkrac != null) wKRF.ac = e.target.value;
+  if (e.target.dataset && e.target.dataset.wu) wUSec[e.target.dataset.wu] = e.target.value; if (e.target.id === 'wDerslik') wDerslik = e.target.value; if (e.target.dataset && e.target.dataset.wab && wAy) wAySet(e.target.dataset.wab, e.target.checked); });
 document.addEventListener('input', e => { const p = e.target.dataset && e.target.dataset.wa; if (p && wAy) wAySet(p, e.target.value); });
 document.addEventListener('click', async e => {
-  const el = e.target.closest('[data-wact]'); if (!el || el.disabled || !SD) return; const d = el.dataset;
+  const el = e.target.closest('[data-wact]'); if (!el || el.disabled) return; const d = el.dataset;
+  if (!SD && !/^say/.test(d.wact)) return;
   try {
     if (d.wact === 'uret') { if (SD.writing.kagit && !(await onayla('Eksik öğrencilere numara verilsin, listeden çıkanlar çıkarılsın mı?\n\nVar olan numaralar değişmez.', 'Üret', 'Vazgeç'))) return;
       el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitUret', { id: SD.id }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err);
@@ -1095,7 +1149,28 @@ document.addEventListener('click', async e => {
       el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitDagit', { id: SD.id, yarim: yar, sifirla: sif }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err);
       if (r.sinav) { SD.writing = r.sinav.writing; SD.rev = r.sinav.rev; SD.gecmis = r.sinav.gecmis; } wGrad = r.grad; wGradSid = SD.id; wDMsg = r.mesaj || ''; render(); }
     if (d.wact === 'gradDurum') { await wGradAl(); wDMsg = ''; render(); }
-    if (d.wact === 'u3oner') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitUcuncuOneri', { id: SD.id }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wU = Object.assign(r.ucuncu, { sid: SD.id }); wUSec = {}; wUMsg = ''; render(); }
+    if (d.wact === 'u3deg') {
+      const e2 = wDeg[d.no]; if (!e2) return bilgi('Önce listeden yeni 3. grader\'ı seçin.');
+      const h = (wHoc || []).find(x => x.e === e2);
+      if (!(await onayla('Bu kâğıdın 3. grader\'ı ' + (h ? h.ad : e2) + ' olarak değiştirilsin mi?\n\nİki hocaya da portal bildirimi gider; e-posta gönderilmez.', 'Değiştir', 'Vazgeç'))) return;
+      el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitUcuncuDegistir', { id: SD.id, no: d.no, e: e2 }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err);
+      wU = Object.assign(r.ucuncu, { sid: SD.id }); wDeg = {}; wUMsg = r.mesaj; wGrad = r.grad; render(); }
+    if (d.wact === 'krliste') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitKararListe', { id: SD.id }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wKR = { sid: SD.id, liste: r.karar }; wKRMsg = ''; render(); }
+    if (d.wact === 'kraç') { wKRAc = d.no; wKRF = { b: [0, 0, 0, 0], oz: '', ac: '' }; render(); }
+    if (d.wact === 'krvaz') { wKRAc = null; wKRF = null; render(); }
+    if (d.wact === 'kronay' || d.wact === 'krret') {
+      const onay = d.wact === 'kronay', f = wKRF || {};
+      if (!onay && !f.oz && !f.b.every(v => v)) return bilgi('Dört bendin hepsini seçin ya da bir özel durum seçin.');
+      if (!onay && !String(f.ac || '').trim()) return bilgi('Açıklama yazın (ör. birim toplantısı tarihi).');
+      if (!(await onayla(onay ? 'Hesaplanan not (' + d.n + ') birim kararı olarak onaylansın mı?' : 'Birimin ortak notu kaydedilsin mi?', 'Kaydet', 'Vazgeç'))) return;
+      el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitKarar', { id: SD.id, no: d.no, karar: onay ? 'onay' : 'ret', b: onay || f.oz ? null : f.b, oz: onay ? '' : f.oz, aciklama: onay ? '' : f.ac }); el.disabled = false;
+      if (r.err || r.hata) return bilgi(r.hata || r.err);
+      wKR = { sid: SD.id, liste: r.karar }; wKRMsg = r.mesaj; wKRAc = null; wKRF = null; wGrad = r.grad; render(); }
+    if (d.wact === 'sayGoster') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitSayilari', { id: (SG.sinavlar.find(x => x.durum !== 'iptal') || {}).id || '' }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wSay = r.sayilar; render(); }
+    if (d.wact === 'sayKapat') { wSay = null; render(); }
+    if (d.wact === 'sayExcel') wSayExcel();
+    if (d.wact === 'u3oner') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitUcuncuOneri', { id: SD.id }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wU = Object.assign(r.ucuncu, { sid: SD.id }); wUSec = {}; wUMsg = '';
+      if (!wHoc && wU.atanmis.some(a => !a.puan)) { const h = await run('apiSinavIslem', ot, 'wKagitHocalar', { id: SD.id }); if (!h.err && !h.hata) wHoc = h.hocalar; } render(); }
     if (d.wact === 'u3ata') {
       const plan = wU.gerek.map(k => ({ no: k.no, e: wUSec[k.no] ?? k.oneri })).filter(p => p.e);
       if (!plan.length) return bilgi('3. grader seçilmedi.');

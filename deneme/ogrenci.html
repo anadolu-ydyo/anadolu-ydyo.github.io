@@ -366,7 +366,7 @@ const DIL = {
     atandi_m: 'Dersliğin önünde bekle; jüri seni çağıracak.', gecikme: 'Jüriniz birkaç dakika gecikecek, kapıda bekleyin.',
     sinavda_b: 'Sınavdasın', juriHocalari: 'Jüri hocaları',
     gec_b: 'Sınava geç kaldın', gec_m: s => `Bugün saat ${s}'e kadar eğer boş jüri olursa sınava çağırılabilirsin. Bu nedenle cep telefonunda sınav ekranını takip et. Ancak boş jüri olmazsa sınava alınamazsın.`,
-    alinamadi_b: 'Bugün boş jüri olmadığı için sınava alınamadın', red_b: 'Sınav saatinden 5 dakikadan fazla geç kaldığın için konuşma sınavına giremezsin',
+    alinamadi_b: 'Bugün boş jüri olmadığı için sınava alınamadın', red_b: 'Sınav saatinden 15 dakikadan fazla geç kaldığın için konuşma sınavına alınamazsın', redSon_b: 'Sınava geç kaldın; bugün sınava alınamazsın', yedek_b: 'Son oturuma geç kaldın', yedek_m: s => `Sınava ${s} yedek oturumunda gireceksin. Telefon ekranını takip et; jürin ve dersliğin burada görünecek.`,
     gelmedi_b: 'Jüri seni "Gelmedi" olarak işaretledi', gelmedi_m: 'Hemen kantin tarafındaki okul girişinin oradaki kayıt masasına git.',
     bitti_b: 'Sınavın tamamlandı', bitti_bekle: 'Notun gün içinde bu sayfada yayımlanacak. Notunu görmek için bu sayfayı aynı telefonda ve aynı tarayıcıda tekrar aç. Sayfayı yer imlerine ekleyebilirsin.',
     not_b: 'Speaking notun', anasis: "Kesin sonuç AnaSİS'te duyurulacaktır. Notunuzu AnaSİS'ten kontrol edin.",
@@ -438,7 +438,7 @@ const DIL = {
     atandi_m: 'Wait in front of the classroom; the jury will call you.', gecikme: 'Your jury will be a few minutes late; please wait at the door.',
     sinavda_b: 'You are in the exam', juriHocalari: 'Jury teachers',
     gec_b: 'You are late for the exam', gec_m: s => `If a jury becomes free before ${s} today, you may still be called. Keep following this screen on your phone. If no jury becomes free, you cannot take the exam today.`,
-    alinamadi_b: 'No jury was free today, so you could not take the exam', red_b: 'You scanned more than 5 minutes after your exam time, so you cannot take the speaking exam',
+    alinamadi_b: 'No jury was free today, so you could not take the exam', red_b: 'You scanned more than 15 minutes after your exam time, so you cannot take the speaking exam', redSon_b: 'You are late; you cannot take the exam today', yedek_b: 'You were late for the last session', yedek_m: s => `You will take the exam in the ${s} reserve session. Keep watching your phone; your jury and room will appear here.`,
     gelmedi_b: 'The jury marked you as "absent"', gelmedi_m: 'Go immediately to the registration desk at the school entrance on the cafeteria side.',
     bitti_b: 'Your exam is complete', bitti_bekle: 'Your score will be published on this page later today. To see it, open this page again on the same phone and in the same browser. You can bookmark this page.',
     not_b: 'Your speaking score', anasis: 'The official result will be announced on AnaSİS. Please check your score on AnaSİS.',
@@ -510,7 +510,7 @@ const DIL = {
     atandi_m: 'Ждите у аудитории; комиссия вас вызовет.', gecikme: 'Ваша комиссия задержится на несколько минут; подождите у двери.',
     sinavda_b: 'Вы на экзамене', juriHocalari: 'Преподаватели комиссии',
     gec_b: 'Вы опоздали на экзамен', gec_m: s => `Если сегодня до ${s} освободится комиссия, вас могут вызвать. Следите за этим экраном на телефоне. Если комиссия не освободится, сегодня вы не сможете сдать экзамен.`,
-    alinamadi_b: 'Сегодня не было свободной комиссии, поэтому вы не смогли сдать экзамен', red_b: 'Вы отсканировали код более чем через 5 минут после своего времени, поэтому не можете сдать экзамен по говорению',
+    alinamadi_b: 'Сегодня не было свободной комиссии, поэтому вы не смогли сдать экзамен', red_b: 'Вы отсканировали код более чем через 15 минут после своего времени экзамена, поэтому вас не допустят к устному экзамену', redSon_b: 'Вы опоздали; сегодня вы не можете сдать экзамен', yedek_b: 'Вы опоздали на последнюю сессию', yedek_m: s => `Вы будете сдавать экзамен в резервной сессии в ${s}. Следите за экраном телефона; ваша комиссия и аудитория появятся здесь.`,
     gelmedi_b: 'Комиссия отметила вас как «не явился(-ась)»', gelmedi_m: 'Немедленно подойдите к столу регистрации у входа в здание со стороны столовой.',
     bitti_b: 'Ваш экзамен завершён', bitti_bekle: 'Ваша оценка будет опубликована на этой странице сегодня. Чтобы её увидеть, снова откройте эту страницу на том же телефоне и в том же браузере. Можно добавить страницу в закладки.',
     not_b: 'Ваша оценка за говорение', anasis: 'Официальный результат будет объявлен в системе AnaSİS. Проверьте свою оценку в AnaSİS.',
@@ -744,7 +744,8 @@ function durum(g) {
       break;
     case 'gec': ana = kutu('hl', t.gec_b, p(t.gec_m(g.son))); break;
     case 'alinamadi': ana = kutu('bad', t.alinamadi_b); break;
-    case 'red': ana = kutu('bad', t.red_b); break;
+    case 'red': ana = kutu('bad', g.redFazla === false ? t.redSon_b : t.red_b); break;
+    case 'yedek': ana = kutu('warn', t.yedek_b, p(t.yedek_m(g.saat2))); break;
     case 'gelmedi': alarmIste(g.alarm || 'gelmedi'); ana = kutu('bad', t.gelmedi_b, `<p><b>${esc(t.gelmedi_m)}</b></p>`); break;
     case 'girmedi': ana = kutu('bad', t.girmedi_b(g.gecmis.gun, (dil === 'tr' || !dil) ? g.gecmis.saatYdi : g.gecmis.saat)); break;
     case 'sabit':
