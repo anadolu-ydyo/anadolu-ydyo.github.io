@@ -654,6 +654,7 @@ async function wkYukle() { try { const r = await run('apiHocaWKagit', ot); if (!
 function wkSay() { const L = WK.sinavlar.flatMap(x => x.kagit), p = L.filter(k => k.puan).length, kb = (WK.kararlar || []).flatMap(x => x.liste).filter(k => !k.karar).length;
   return (L.length ? `${L.length} kâğıt · ${p} puanlandı${p < L.length ? ' · <b>' + (L.length - p) + ' bekliyor</b>' : ''}` : '') + (kb ? `${L.length ? ' · ' : ''}<b>${kb} birim kararı bekliyor</b>` : ''); }
 let wkKR = null, wkKRF = null, wkKRG = {};
+const wkKRDeg = new Set();   // MehDer 17.12.2026: karar verilmiş kâğıtta düğmeler "Kararı değiştir" ile açılır
 const WK_OZ = { ezber: 'Ezber (5)', az: 'Çok az cümle (5)', bos: 'Boş kâğıt (1)' };
 function wkPStr(p, bent) { if (!p) return '—'; if (p.oz) return 'Özel durum: ' + (WK_OZ[p.oz] || p.oz); return p.b.map((v, i) => (bent && !bent.includes(i)) || v == null ? '·' : v).join(' – '); }
 function vWKarar() {
@@ -665,8 +666,8 @@ function vWKarar() {
         <p class="small muted" style="margin:0">${esc(k.neden || '')}</p>
         <div class="scroll"><table><thead><tr><th></th><th>C – O – G – L</th></tr></thead><tbody>${k.g.map((g, i) => `<tr><td>${i + 1}. grader</td><td>${g ? esc(wkPStr(g.puan, g.bentler)) : '—'}</td></tr>`).join('')}<tr><td><b>Hesaplanan</b></td><td><b>${k.hesap.n20} / 20 = ${k.hesap.n100}</b></td></tr></tbody></table></div>
         <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm ghost" data-act="wkKRSayfa" data-sid="${esc(x.sid)}" data-no="${k.no}">${gr ? 'Sayfaları gizle' : 'Kâğıdı göster'}</button>
-          <button class="btn sm${k.karar ? ' ghost' : ''}" data-act="wkKROnay" data-sid="${esc(x.sid)}" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button>
-          <button class="btn sm ghost" data-act="wkKRAc" data-no="${k.no}">Reddet ve birimin notunu gir</button></div>
+          ${k.karar && !wkKRDeg.has(k.no) && !ac ? `<button class="btn sm ghost" data-act="wkKRDeg" data-no="${k.no}">Kararı değiştir</button>` : `<button class="btn sm" data-act="wkKROnay" data-sid="${esc(x.sid)}" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button>
+          <button class="btn sm ghost" data-act="wkKRAc" data-no="${k.no}">Reddet ve birimin notunu gir</button>${k.karar ? `<button class="btn sm ghost" data-act="wkKRDegVaz" data-no="${k.no}">Vazgeç</button>` : ''}`}</div>
         ${gr ? `<div class="stack">${[1, 2].map(p => { const r = wkRes[x.sid + '|' + k.no + '|' + p]; if (!r) { wkResim(x.sid, k.no, p); return '<div class="small muted">Sayfa ' + p + ' yükleniyor…</div>'; } if (r === 'yukleniyor') return '<div class="small muted">Sayfa ' + p + ' yükleniyor…</div>'; if (r.startsWith('hata:')) return '<div class="small muted">Sayfa ' + p + ': ' + esc(r.slice(5)) + '</div>'; return `<img src="${r}" alt="Sayfa ${p}" style="width:100%;border:1px solid #ccc;background:#fff">`; }).join('')}</div>` : ''}
         ${ac ? `<div class="panel stack" style="gap:6px"><b class="small">Birimin ortak notu</b>
           <div class="row" style="gap:8px;flex-wrap:wrap">${WK.bent.map((ad, i) => `<label class="f small" style="margin:0">${esc(ad)}<select data-wkkrb="${i}" style="width:auto"><option value="">–</option>${[1, 2, 3, 4, 5].map(v => `<option ${f.b[i] === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
@@ -674,7 +675,7 @@ function vWKarar() {
           <label class="f small" style="margin:0">Açıklama (zorunlu; ör. birim toplantısı tarihi)<input data-wkkrac value="${esc(f.ac)}"></label>
           <div class="row" style="gap:6px"><button class="btn sm" data-act="wkKRRet" data-sid="${esc(x.sid)}" data-no="${k.no}">Birimin notunu kaydet</button><button class="btn sm ghost" data-act="wkKRVaz">Vazgeç</button></div></div>` : ''}</div>`; }).join('')}</div>`).join('');
 }
-async function wkKarar(sid, no, onay) {
+async function wkKarar(sid, no, onay) { wkKRDeg.delete(no);
   const f = wkKRF || {};
   if (!onay && !f.oz && !(f.b || []).every(v => v)) return bilgi('Dört bendin hepsini seçin ya da bir özel durum seçin.');
   if (!onay && !String(f.ac || '').trim()) return bilgi('Açıklama yazın (ör. birim toplantısı tarihi).');
@@ -883,6 +884,8 @@ document.addEventListener('click', async e => {
       try { const r = await run('apiHocaWKagitIslem', ot, 'bitirdim', { sid: d.sid, rol: Number(d.rol) }); if (r.err === 'OTURUM') { ot = null; return yukle(); } if (r.sinavlar) WK = r; wkMsg = r.hata ? '' : (r.mesaj || ''); wkHata = r.hata || ''; render(true); window.scrollTo(0, 0); } catch (e) { hataGoster(e); } return;
     case 'wkPdf': b.disabled = true; wkMsg = ''; return wkPdf(d.sid, Number(d.rol), d.hep === '1');
     case 'wkKRSayfa': wkKRG[d.no] = !wkKRG[d.no]; return render(true);
+    case 'wkKRDeg': wkKRDeg.add(d.no); return render(true);
+    case 'wkKRDegVaz': wkKRDeg.delete(d.no); return render(true);
     case 'wkKRAc': wkKR = d.no; wkKRF = { b: [0, 0, 0, 0], oz: '', ac: '' }; return render(true);
     case 'wkKRVaz': wkKR = null; wkKRF = null; return render(true);
     case 'wkKROnay': if (!(await onayla('Hesaplanan not (' + d.n + ') birim kararı olarak onaylansın mı?', 'Onayla', 'Vazgeç'))) return; b.disabled = true; return wkKarar(d.sid, d.no, true);

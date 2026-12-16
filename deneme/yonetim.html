@@ -1000,6 +1000,7 @@ function vWUcuncu(G) {
 const W_BENT_AD = ['Content', 'Organization', 'Grammatical Competence', 'Lexical Competence'];
 const W_OZ_AD = { ezber: 'Ezber (5)', az: 'Çok az cümle (5)', bos: 'Boş kâğıt (1)' };
 function wPuanStr(p, bent) { if (!p) return '—'; if (p.oz) return 'Özel: ' + (W_OZ_AD[p.oz] || p.oz); return p.b.map((v, i) => (bent && !bent.includes(i)) ? '·' : (v == null ? '·' : v)).join(' – '); }
+const wKRDeg = new Set();   // MehDer 17.12.2026: karar verilen kâğıtta düğmeler gizli; "Kararı değiştir" ile açılır
 function vWKarar() {
   const K = wKR && wKR.sid === SD.id ? wKR.liste : null, bek = K ? K.filter(k => !k.karar).length : 0;
   const satir = k => {
@@ -1015,7 +1016,7 @@ function vWKarar() {
       <p class="small muted" style="margin:0">${sE(k.neden || '')}</p>
       <table class="tbl small"><tr><th></th><th>Puanlar (C – O – G – L)</th></tr>${g}<tr><td><b>Hesaplanan</b></td><td><b>${k.hesap.n20} / 20 = ${k.hesap.n100}</b></td></tr></table>
       ${k.karar && k.karar.aciklama ? `<p class="small" style="margin:0">Açıklama: ${sE(k.karar.aciklama)}</p>` : ''}
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm${k.karar ? ' ghost' : ''}" data-wact="kronay" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button><button class="btn sm ghost" data-wact="kraç" data-no="${k.no}">Reddet ve birimin notunu gir</button></div>${form}</div>`;
+      ${k.karar && !wKRDeg.has(k.no) && !ac ? `<div class="row" style="gap:6px"><button class="btn sm ghost" data-wact="krdeg" data-no="${k.no}">Kararı değiştir</button></div>` : `<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-wact="kronay" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button><button class="btn sm ghost" data-wact="kraç" data-no="${k.no}">Reddet ve birimin notunu gir</button>${k.karar ? `<button class="btn sm ghost" data-wact="krdegvaz" data-no="${k.no}">Vazgeç</button>` : ''}</div>`}${form}</div>`;
   };
   return `<div class="panel stack" style="gap:8px"><b class="small">Birim kararı bekleyen kâğıtlar${K ? ` (${bek} bekliyor, ${K.length - bek} karar verildi)` : ''}</b>
     <p class="small muted" style="margin:0">3. grader'ın notu en yakın grader'dan da 2 ya da daha fazla uzaksa (ya da özel durum uyuşmazlığında normal puanlayan grader ile 3. grader arasında fark 2 ya da daha fazlaysa) notu birim belirler: hesaplanan notu onaylar ya da reddedip ortak notu girer. Birim üyeleri de kendi portallarında ("Writing kâğıtlarım") karar verebilir; grader adları gösterilmez. Karar verilene kadar not "bekliyor"dur.</p>
@@ -1176,6 +1177,8 @@ document.addEventListener('click', async e => {
     if (d.wact === 'krliste') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitKararListe', { id: SD.id }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wKR = { sid: SD.id, liste: r.karar }; wKRMsg = ''; render(); }
     if (d.wact === 'kraç') { wKRAc = d.no; wKRF = { b: [0, 0, 0, 0], oz: '', ac: '' }; render(); }
     if (d.wact === 'krvaz') { wKRAc = null; wKRF = null; render(); }
+    if (d.wact === 'krdeg') { wKRDeg.add(d.no); return render(); }
+    if (d.wact === 'krdegvaz') { wKRDeg.delete(d.no); return render(); }
     if (d.wact === 'kronay' || d.wact === 'krret') {
       const onay = d.wact === 'kronay', f = wKRF || {};
       if (!onay && !f.oz && !f.b.every(v => v)) return bilgi('Dört bendin hepsini seçin ya da bir özel durum seçin.');
@@ -1183,7 +1186,7 @@ document.addEventListener('click', async e => {
       if (!(await onayla(onay ? 'Hesaplanan not (' + d.n + ') birim kararı olarak onaylansın mı?' : 'Birimin ortak notu kaydedilsin mi?', 'Kaydet', 'Vazgeç'))) return;
       el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitKarar', { id: SD.id, no: d.no, karar: onay ? 'onay' : 'ret', b: onay || f.oz ? null : f.b, oz: onay ? '' : f.oz, aciklama: onay ? '' : f.ac }); el.disabled = false;
       if (r.err || r.hata) return bilgi(r.hata || r.err);
-      wKR = { sid: SD.id, liste: r.karar }; wKRMsg = r.mesaj; wKRAc = null; wKRF = null; wGrad = r.grad; render(); }
+      wKR = { sid: SD.id, liste: r.karar }; wKRMsg = r.mesaj; wKRAc = null; wKRF = null; wKRDeg.delete(d.no); wGrad = r.grad; render(); }
     if (d.wact === 'sayGoster') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitSayilari', { id: (SG.sinavlar.find(x => x.durum !== 'iptal') || {}).id || '' }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); wSay = r.sayilar; render(); }
     if (d.wact === 'sayKapat') { wSay = null; render(); }
     if (d.wact === 'sayExcel') wSayExcel();
