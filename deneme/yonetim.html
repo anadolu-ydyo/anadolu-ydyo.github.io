@@ -505,11 +505,11 @@ function vBolumler() {
     <div class="grid g2">${['cs', 'yazma', 'konusma'].map(blok).join('')}
     <div class="panel stack" style="gap:6px"><div class="row" style="justify-content:space-between;align-items:center"><b>Writing grading</b>${ck('bolum.grading.var', 'Bu sınavda var')}</div>
       ${G.var ? `<table class="tbl"><thead><tr><th></th><th>Başlangıç (kâğıtlar açılır)</th><th>Bitiş (puanlar kilitlenir)</th></tr></thead><tbody>
-        ${[['Grader-1', 'g1Bas', 'g1BasSaat', 'first', 'firstSaat'], ['Grader-2', 'g2Bas', 'g2BasSaat', 'second', 'secondSaat'], ['3. grader', 'ucuncu', 'ucuncuSaat', 'u3Bit', 'u3BitSaat']].map(q => `<tr><td><b>${q[0]}</b></td><td><div class="row" style="gap:4px">${inp('bolum.grading.' + q[1], 'date')}${inp('bolum.grading.' + q[2], 'time')}</div></td><td><div class="row" style="gap:4px">${inp('bolum.grading.' + q[3], 'date')}${inp('bolum.grading.' + q[4], 'time')}</div></td></tr>`).join('')}</tbody></table>
-      <p class="k">Saat boş bırakılırsa başlangıç 00:00, bitiş 23:59 sayılır. Hoca bitişe kadar "Değerlendirmelerimi bitirdim" demezse puanları bitişte kendiliğinden kilitlenir. Başlangıç boşsa kâğıtlar dağıtılır dağıtılmaz açılır.</p>
+        ${[['Grader-1 ve grader-2', 'g1Bas', 'g1BasSaat', 'first', 'firstSaat'], ['3. grader', 'ucuncu', 'ucuncuSaat', 'u3Bit', 'u3BitSaat']].map(q => `<tr><td><b>${q[0]}</b></td><td><div class="row" style="gap:4px">${inp('bolum.grading.' + q[1], 'date')}${inp('bolum.grading.' + q[2], 'time')}</div></td><td><div class="row" style="gap:4px">${inp('bolum.grading.' + q[3], 'date')}${inp('bolum.grading.' + q[4], 'time')}</div></td></tr>`).join('')}</tbody></table>
+      <p class="k">Grader-1 ve grader-2 kâğıtları aynı anda alır, aynı anda bitirir. Saat boş bırakılırsa başlangıç 00:00, bitiş 23:59 sayılır. Sınav "hazır" iken bu saatleri "Writing grading saatleri" kutusundan değiştirebilirsiniz. Hoca bitişe kadar "Değerlendirmelerimi bitirdim" demezse puanları bitişte kendiliğinden kilitlenir. Başlangıç boşsa kâğıtlar dağıtılır dağıtılmaz açılır.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="f">3. grader'a gidebilecek kâğıt oranı (%)${inp('grading3.yuzde', 'number')}</label><label class="f">Bir 3. grader'a en çok kâğıt${inp('grading3.kagit', 'number')}</label></div>
       <p class="k">Olası 3. grader sayısı = kâğıt sayısı × oran ÷ kişi başı kâğıt (yukarı yuvarlanır). Bu hocaların görev e-postasında “Olası 3. grader görevi” satırı yer alır; ihtiyaç kesinleşince seçilenlere görev, diğerlerine “göreviniz yoktur” e-postası gider (onayınızla).</p>
-      <p class="small muted" style="margin:0">Saatsiz; teslim tarihleriyle. 3. ve 4. grader kuralı S19'a göre (bir bentte fark ≥ 2).</p>` : ''}</div></div></div></details>`;
+      <p class="small muted" style="margin:0">3. ve 4. grader kuralı S19'a göre (bir bentte fark ≥ 2).</p>` : ''}</div></div></div></details>`;
 }
 /* Grader kuralları (22.11.2026): her seçenek için öncelik numarası seçilir; 1. öncelikteki şartı taşıyan hoca bulunamazsa 2.'ye geçilir. */
 function vGraderKurallari() {
@@ -633,7 +633,7 @@ function vSinavDetay() {
   return `<div class="stack"><div class="row" style="justify-content:space-between;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0">${sE(SD.ad)} <span class="pill ${(DUR[SD.durum] || ['p-mut'])[0]}">${sE((DUR[SD.durum] || ['', SD.durum])[1])}</span></h2>
       <span class="small muted">${SD.kalan != null ? (SD.kalan >= 0 ? 'İlk bölüme ' + SD.kalan + ' gün (' + sE(SD.ilk) + ')' : 'İlk bölüm geçti') : 'Tarih girilmedi'} · son değişiklik ${sE(SD.guncelleme || '')} ${sE(SD.guncelleyen || '')}</span></div>
     <div class="panel stack" style="gap:6px"><b class="small">Sınav kontrol listesi</b>${adim}${kont}</div>
-    <fieldset ${kil ? 'disabled' : ''} style="border:0;padding:0;margin:0" class="stack">${vBolumler()}${vKurallar()}${vGorev()}${vListe()}${vSinavDerslik()}</fieldset>${alt}${vTercihKilitli()}${vDok()}${vEposta()}${vTalep()}${vWKagit()}
+    <fieldset ${kil ? 'disabled' : ''} style="border:0;padding:0;margin:0" class="stack">${vBolumler()}${vKurallar()}${vGorev()}${vListe()}${vSinavDerslik()}</fieldset>${alt}${vWSure()}${vTercihKilitli()}${vDok()}${vEposta()}${vTalep()}${vWKagit()}
     <details class="panel" ${det('gec', false)}><summary><b>Geçmiş</b></summary><ul class="small">${SD.gecmis.map(g => `<li>${sE(g[0])} · ${sE(g[1])} – ${sE(g[2])}</li>`).join('')}</ul></details></div>`;
 }
 function vSinav() {
@@ -777,6 +777,16 @@ function vWAyar() {
     ${sorular}
     <div class="row" style="gap:8px;align-items:center"><button class="btn sm" data-wact="ayar">Kaydet</button><span class="small muted">Sınav "hazır" iken de değiştirilebilir. Soru kökü yalnız yönetim ekranında ve basılan kâğıtta görünür. Başlık (ör. "${sE(wAy.baslik1)} / ${sE(wAy.baslik2)}") ve değerlendirme notu sınavdan otomatik yazılır.</span></div></div></details>`;
 }
+function vWSure() {   // MehDer 17.12.2026: sınav "hazır" iken de grading saatleri değişebilir
+  const kil = SD.durum === 'hazir' || SD.durum === 'kuruldu', G = ((SX || {}).bolum || {}).grading || {}; if (!kil || !G.var) return '';
+  const i = (k, tip) => `<input type="${tip}" data-wsure="${k}" value="${sE(G[k] || '')}">`;
+  return `<div class="panel stack" style="gap:6px"><b>Writing grading saatleri</b>
+    <table class="tbl"><thead><tr><th></th><th>Başlangıç (kâğıtlar açılır)</th><th>Bitiş (puanlar kilitlenir)</th></tr></thead><tbody>
+    ${[['Grader-1 ve grader-2', 'g1Bas', 'first'], ['3. grader', 'ucuncu', 'u3Bit']].map(q => `<tr><td><b>${q[0]}</b></td><td><div class="row" style="gap:4px">${i(q[1], 'date')}${i(q[1] + 'Saat', 'time')}</div></td><td><div class="row" style="gap:4px">${i(q[2], 'date')}${i(q[2] + 'Saat', 'time')}</div></td></tr>`).join('')}</tbody></table>
+    <p class="k">Saat boşsa başlangıç 00:00, bitiş 23:59. Başlangıç boşsa kâğıtlar dağıtılınca hemen açılır. Bitişte puanlar kendiliğinden kilitlenir.</p>
+    ${wSMsg ? `<div class="note n-ok small">${sE(wSMsg)}</div>` : ''}<div><button class="btn sm" data-wact="sureKaydet">Grading saatlerini kaydet</button></div></div>`;
+}
+let wSMsg = '';
 function vWKagit() {
   const W = SD.writing; if (!W || !W.var) return '';
   const durum = W.kagit ? `<b>${W.kagit}</b> öğrencinin kâğıt numarası hazır${W.son ? ' (son üretim ' + sE(W.son) + ')' : ''}.` : 'Kâğıt numaraları henüz üretilmedi.';
@@ -1152,6 +1162,9 @@ document.addEventListener('click', async e => {
       el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitDagit', { id: SD.id, yarim: yar, sifirla: sif }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err);
       if (r.sinav) { SD.writing = r.sinav.writing; SD.rev = r.sinav.rev; SD.gecmis = r.sinav.gecmis; } wGrad = r.grad; wGradSid = SD.id; wDMsg = r.mesaj || ''; render(); }
     if (d.wact === 'gradDurum') { await wGradAl(); wDMsg = ''; render(); }
+    if (d.wact === 'sureKaydet') { const g = {}; document.querySelectorAll('[data-wsure]').forEach(x => { g[x.dataset.wsure] = x.value; });
+      el.disabled = true; const r = await run('apiSinavIslem', ot, 'wSureAyar', { id: SD.id, grading: g }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err);
+      wSMsg = r.mesaj || ''; if (r.sinav) sAcik(r.sinav); return render(); }
     if (d.wact === 'kilitAc') { if (!(await onayla(d.ad + ' için writing puan kilidi açılsın mı?\n\nHoca puanlarını düzeltebilir; sonra yeniden "Değerlendirmelerimi bitirdim" demelidir. Hocaya portal bildirimi gider. İşlem kayda geçer.', 'Kilidi aç', 'Vazgeç'))) return;
       el.disabled = true; const r = await run('apiSinavIslem', ot, 'wKagitKilitAc', { id: SD.id, e: d.e, rol: Number(d.rol) }); el.disabled = false; if (r.err || r.hata) return bilgi(r.hata || r.err); if (r.grad) wGrad = r.grad; wDMsg = r.mesaj || ''; render(); }
     if (d.wact === 'u3deg') {
