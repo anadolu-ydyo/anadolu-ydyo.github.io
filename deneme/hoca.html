@@ -785,7 +785,7 @@ function render(force) {
   let b = '';
   if (pv === 'gorev') b = vGorev(); else if (pv === 'speaking') b = vJuri(false); else if (pv === 'proj') b = vJuri(true); else if (pv === 'writing') b = vWriting(); else if (pv === 'wkagit') b = vWKagitH();
   else if (pv === 'birim') b = vBirim();
-  else if (pv === 'gecmis') b = '<div class="panel"><h3>Geçmiş görevler</h3><p class="muted">Tamamlanan sınav görevleriniz sınav döneminden sonra burada salt okunur olarak listelenir.</p></div>';
+  else if (pv === 'gecmis') { const GG = V.gecmisGorev || []; b = GG.length ? `<div class="panel"><h3>Geçmiş görevler${V.gecmisAd ? ' · ' + esc(V.gecmisAd) : ''}</h3><div class="scroll"><table><thead><tr><th>Tarih</th><th>Saat</th><th>Görev</th><th>Yer / ayrıntı</th></tr></thead><tbody>${GG.map(t => `<tr><td>${esc(t.tarih)}</td><td class="mono">${esc(t.saat)}</td><td><b>${esc(t.gorev)}</b></td><td>${esc(t.yer)}</td></tr>`).join('')}</tbody></table></div></div>` : '<div class="panel"><h3>Geçmiş görevler</h3><p class="muted">Tamamlanan sınav görevleriniz sınav döneminden sonra burada salt okunur olarak listelenir.</p></div>'; }
   else if (pv === 'anketS' || pv === 'anketW') b = vAnket(pv.slice(-1));
   else b = vMenu();
   /* Yönetimden jüriye mesaj (MehDer, 1.11.2026): her ekranda en üstte, "Okudum" ile kapanır */
