@@ -88,6 +88,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 /* TV */
 .tv{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
 @media (max-width:860px){.tv{grid-template-columns:1fr}}
+.wkduz{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}@media (min-width:900px){.wkduz{grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr)}}
 .qrbox{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 #qr{background:#FFFFFF;padding:14px;border-radius:10px;line-height:0;min-height:40px}
 #qr img,#qr canvas{max-width:100%;height:auto}
@@ -266,6 +267,25 @@ function editing() { const a = document.activeElement; return a && /^(INPUT|SELE
 let basili = false;
 document.addEventListener('pointerdown', () => { basili = true; }, true);
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { basili = false; document.dispatchEvent(new Event('focusout')); }, 60), true));
+/* Sayfa içi onay / bilgi kutusu (tarayıcı confirm/alert yerine; Claude uygulamasının paneli bunları engelliyor – 19.11.2026). */
+function sayfaKutusu_(metin, iki, evet, hayir) {
+  return new Promise(ok => {
+    const o = document.createElement('div'); o.className = 'skutu-ort';
+    o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+    o.innerHTML = '<div role="dialog" aria-modal="true" style="background:var(--card,#fff);color:inherit;max-width:520px;width:100%;border-radius:12px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.25)">'
+      + '<div class="skutu-metin" style="white-space:pre-wrap;line-height:1.45;margin-bottom:14px"></div><div style="display:flex;gap:8px;justify-content:flex-end">'
+      + (iki ? '<button class="btn ghost" data-k="0"></button>' : '') + '<button class="btn" data-k="1"></button></div></div>';
+    o.querySelector('.skutu-metin').textContent = metin;
+    const b1 = o.querySelector('[data-k="1"]'); b1.textContent = evet || (iki ? 'Evet' : 'Tamam');
+    if (iki) o.querySelector('[data-k="0"]').textContent = hayir || 'Vazgeç';
+    const bitir = v => { document.removeEventListener('keydown', tus, true); o.remove(); ok(v); };
+    const tus = e => { if (e.key === 'Escape') { e.preventDefault(); bitir(false); } if (e.key === 'Enter') { e.preventDefault(); bitir(true); } };
+    o.addEventListener('click', e => { const k = e.target.closest && e.target.closest('[data-k]'); if (k) { e.stopPropagation(); bitir(k.dataset.k === '1'); } });
+    document.addEventListener('keydown', tus, true); document.body.appendChild(o); b1.focus();
+  });
+}
+function onayla(metin, evet, hayir) { return sayfaKutusu_(String(metin), true, evet, hayir); }
+function bilgi(metin) { return sayfaKutusu_(String(metin), false); }
 function hataGoster(e) { const m = (e && e.message) || String(e); const el = $('#hata'); if (el) { el.textContent = 'Bağlantı hatası: ' + m + ' Sayfayı yenileyin.'; el.hidden = false; } }
 
 /* Taslak notlar: HESAPLA'ya (writing'de "tamamlandı"ya) kadar yalnızca bu tarayıcıda tutulur, sonra tek seferde gönderilir. */
@@ -367,14 +387,14 @@ function vBirim() {
 }
 async function bOnay(b, hedef) {   // yönetim bildirimi: önce alıcı listesi gösterilir, onaylanırsa gider
   const r = await run('apiBirimIslem', ot, 'bildirimOnizle', { birim: b.id, hedef });
-  if (r.hata) { alert(r.hata); return false; }
+  if (r.hata) { bilgi(r.hata); return false; }
   if (!r.n) return true;
-  return confirm('Bildirim e-postası şu ' + r.n + ' kişiye gidecek:\n\n' + r.alicilar.join(', ') + '\n\nOnaylıyor musunuz?');
+  return await onayla('Bildirim e-postası şu ' + r.n + ' kişiye gidecek:\n\n' + r.alicilar.join(', ') + '\n\nOnaylıyor musunuz?');
 }
 async function bIslem(islem, a) {
   const r = await run('apiBirimIslem', ot, islem, a);
   if (r.err === 'OTURUM') { bHata = 'Oturum sona erdi; yeniden giriş yapın.'; return render(true); }
-  if (r.hata) { alert(r.hata); return; }
+  if (r.hata) { bilgi(r.hata); return; }
   bMsg = r.mesaj || ''; if (r.v) BV = r.v; render(true); return r;
 }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.btaslak; if (k) bTaslak[k] = e.target.value; });
@@ -389,27 +409,27 @@ document.addEventListener('click', async e => {
     el.disabled = true;
     if (d.bact === 'yukle') {
       const f = $('#bDosya').files[0], et = $('#bEtiket').value, lv = $('#bLv') ? $('#bLv').value : '', bildir = !!($('#bBildir') && $('#bBildir').checked);
-      if (!f) return alert('Dosya seçin.'); if (!et) return alert('Etiket seçmek zorunludur.'); if (b.duzeyli && b.yonetici && !lv) return alert('Düzey seçin (ya da Ortak).');
-      if (f.size > BV.maxMb * 1048576) return alert('Dosya ' + BV.maxMb + ' MB\'tan büyük olamaz.');
+      if (!f) return bilgi('Dosya seçin.'); if (!et) return bilgi('Etiket seçmek zorunludur.'); if (b.duzeyli && b.yonetici && !lv) return bilgi('Düzey seçin (ya da Ortak).');
+      if (f.size > BV.maxMb * 1048576) return bilgi('Dosya ' + BV.maxMb + ' MB\'tan büyük olamaz.');
       if (b.yonetici && bildir && !(await bOnay(b, b.duzeyli ? lv : 'birim'))) return;
       bMsg = 'Yükleniyor…'; render(true);
       const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => no(fr.error); fr.readAsDataURL(f); });
       await bIslem('yukle', { birim: b.id, ad: f.name, tur: f.type, etiket: et, lv, b64, bildir });
     }
     if (d.bact === 'indir') {
-      const r = await run('apiBirimIslem', ot, 'indir', { birim: b.id, id: d.id }); if (r.hata) return alert(r.hata);
+      const r = await run('apiBirimIslem', ot, 'indir', { birim: b.id, id: d.id }); if (r.hata) return bilgi(r.hata);
       const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u8], { type: r.tur || 'application/octet-stream' })); a.download = r.ad; document.body.appendChild(a); a.click(); a.remove();
     }
-    if (d.bact === 'kaldir' && confirm('Dosya kaldırılsın mı? (Silinmez, "eski versiyonlar" klasörüne taşınır.)')) await bIslem('kaldir', { birim: b.id, id: d.id });
+    if (d.bact === 'kaldir' && await onayla('Dosya kaldırılsın mı? (Silinmez, "eski versiyonlar" klasörüne taşınır.)')) await bIslem('kaldir', { birim: b.id, id: d.id });
     if (d.bact === 'ortak') await bIslem('ortak', { birim: b.id, id: d.id, lv: d.lv });
     if (d.bact === 'mesaj') {
-      const metin = ($('#bmMetin').value || '').trim(), hedef = $('#bmHedef').value, bildir = $('#bmBildir').checked; if (!metin) return alert('Mesaj yazın.');
+      const metin = ($('#bmMetin').value || '').trim(), hedef = $('#bmHedef').value, bildir = $('#bmBildir').checked; if (!metin) return bilgi('Mesaj yazın.');
       if (bildir && !(await bOnay(b, hedef))) return;
       if (await bIslem('mesaj', { birim: b.id, hedef, metin, bildir })) delete bTaslak['yeni:' + b.id];
     }
     if (d.bact === 'yanit') {
-      const metin = ($('#by-' + d.id).value || '').trim(); if (!metin) return alert('Yanıt yazın.');
+      const metin = ($('#by-' + d.id).value || '').trim(); if (!metin) return bilgi('Yanıt yazın.');
       const kime = $('#bk-' + d.id) ? $('#bk-' + d.id).value : '', bildir = !!($('#bb-' + d.id) && $('#bb-' + d.id).checked);
       if (b.yonetici && bildir && !(await bOnay(b, kime ? 'hoca:' + kime : (b.mesajlar.find(m => m.id === d.id) || {}).hedefKod || 'birim'))) return;
       if (await bIslem('yanit', { birim: b.id, ust: d.id, metin, kime, bildir })) delete bTaslak['y:' + d.id];
@@ -497,17 +517,66 @@ function hAnketOku(n) {
 /* ---------- portal ---------- */
 function vMenu() {
   return `<div class="menu">
-    <button data-act="pv" data-v="gorev"><b>Yaklaşan görevlerim</b><span>Gözetmenlik, jüri, writing grading ve yedeklik; tarih, saat, derslik</span></button>
+    <button data-act="pv" data-v="gorev"><b>Yaklaşan görevlerim</b><span>Gözetmenlik, jüri, writing grading ve yedeklik; tarih, saat, derslik · mazeret / değişiklik talebi${TH && TH.teklif.length ? ' · <b>' + TH.teklif.length + ' takas önerisi yanıt bekliyor</b>' : ''}</span></button>
     <button data-act="pv" data-v="speaking"><b>Speaking not girişi</b><span>Sınav günü jüri ekranı ve not girişi</span></button>
-    <button data-act="pv" data-v="writing"><b>Writing grading</b><span>Değerlendireceğiniz zarflar (first / second)</span></button>
+    ${WK && (WK.sinavlar.length || (WK.kararlar || []).length) ? `<button data-act="pv" data-v="wkagit"><b>Writing grading</b><span>${wkSay()}</span></button>` : ''}
+    ${(V.zarflar || []).some(z => !(z.side === 'a' ? z.fDone : z.sDone)) ? `<button data-act="pv" data-v="writing"><b>Writing zarfları (eski usul)</b><span>Derslik zarfıyla değerlendirme (first / second)</span></button>` : ''}
     <button data-act="pv" data-v="gecmis"><b>Geçmiş görevler</b><span>Salt okunur</span></button>
     ${V.birimler && V.birimler.length ? `<button data-act="pv" data-v="birim"><b>Birim çalışmaları</b><span>${esc(V.birimler.join(', '))} – dosyalar ve mesajlar</span></button>` : ''}
     ${V.anket && V.anket.S && V.anket.S !== 'bekle' ? `<button data-act="pv" data-v="anketS"><b>Speaking görüş ve öneri anketi</b><span>${V.anket.S === 'tamam' ? 'Dolduruldu – teşekkürler' : 'Jüri göreviniz tamamlandı; lütfen doldurun'}</span></button>` : ''}
     ${V.anket && V.anket.W && V.anket.W !== 'bekle' ? `<button data-act="pv" data-v="anketW"><b>Writing görüş ve öneri anketi</b><span>${V.anket.W === 'tamam' ? 'Dolduruldu – teşekkürler' : 'Writing göreviniz tamamlandı; lütfen doldurun'}</span></button>` : ''}</div>`;
 }
+/* ---------- görevlerim ve görev talepleri (22.11.2026) ---------- */
+let TH = null, tForm = null, tMsg = '', tHata = '';
+async function talepYukle() { try { const r = await run('apiHocaTalep', ot); if (!r.err) { TH = r; render(); } } catch (e) { } }
+async function tIslem(ad, a, tamam) {
+  try { const r = await run('apiHocaTalepIslem', ot, ad, a); if (r.err === 'OTURUM') { ot = null; return yukle(); }
+    TH = r; if (r.hata) { tHata = r.hata; } else { tHata = ''; tMsg = r.mesaj || ''; if (tamam) tamam(); } render(true); }
+  catch (e) { hataGoster(e); }
+}
+const T_DURUM = { 'yönetim bekleniyor': 'p-warn', 'karşı hoca bekleniyor': 'p-warn', 'onaylandı': 'p-ok', 'reddedildi': 'p-bad', 'karşı hoca reddetti': 'p-bad', 'geri çekildi': 'p-mut' };
+function vTalepForm(g) {
+  const f = tForm, tur = f.tur;
+  const ust = `<b>${tur === 'takas' ? 'Takas talep et' : 'Mazeret bildir'}: ${esc(g.tr)} ${esc(g.saat)} · ${esc(g.gorev)}${g.yer ? ' · ' + esc(g.yer) : ''}</b>`;
+  const alt = `${tHata ? `<div class="note n-bad small">${esc(tHata)}</div>` : ''}`;
+  if (tur === 'mazeret') return `<div class="panel stack" style="gap:8px;outline:2px solid var(--accent)">${ust}
+    <div class="note n-hl small"><b>${esc(TH.yonNot || 'Mazeretinizle ilgili ayrıca okul yönetimiyle iletişime geçmeniz gerekir.')}</b></div>
+    <label class="f">Mazeretiniz (zorunlu)<textarea id="tAcik" rows="3">${esc(f.ac || '')}</textarea></label>
+    <p class="small muted" style="margin:0">Yönetim onaylamadan görevinizde değişiklik olmaz. Bildiriminiz alınınca size e-posta gelir; sonuç da e-postayla ve burada bildirilir.</p>${alt}
+    <div class="row" style="gap:8px"><button class="btn" data-act="tGonder">Mazereti bildir</button><button class="btn ghost" data-act="tKapat">Vazgeç</button></div></div>`;
+  const T = f.T;
+  if (!T) return `<div class="panel stack" style="gap:8px;outline:2px solid var(--accent)">${ust}<div class="muted small">Uygun takaslar aranıyor…</div>${alt}<div><button class="btn ghost sm" data-act="tKapat">Vazgeç</button></div></div>`;
+  const fs = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + String(Math.abs(x)).replace('.', ',') + ' sa';
+  const otur = T.oturumlar.length ? T.oturumlar.map(o => `<button class="btn sm${f.k === o.k ? '' : ' ghost'}" data-act="tTakasK" data-k="${esc(o.k)}" ${o.n ? '' : 'disabled'} style="text-align:left">${esc(o.tr)} ${esc(o.saat)} · ${esc(o.gorevler.join(', '))} · <b>${o.n ? o.n + ' uygun takas' : 'uygun takas yok'}</b></button>`).join('') : '<div class="small muted">Bu sınavda takas edilebilecek başka gün/saat yok.</div>';
+  const L = f.k ? T.adaylar.filter(c => c.tarih + '|' + c.saat === f.k) : [];
+  const aday = f.k ? (L.length ? `<div class="stack" style="gap:4px">${L.map(c => `<label class="ck" style="display:block"><input type="radio" name="tAday" value="${esc(c.gid)}" ${f.kg === c.gid ? 'checked' : ''}> <b>${esc(c.ad)}</b> · ${esc(c.gorev)}${c.yer ? ' · ' + esc(c.yer) : ''} <span class="small muted">· sizin yükünüz ${fs(c.fark)}, onunki ${fs(-c.fark)}</span></label>`).join('')}</div>` : '<div class="small muted">Bu gün/saatte uygun takas yok.</div>') : '';
+  return `<div class="panel stack" style="gap:8px;outline:2px solid var(--accent)">${ust}
+    <div class="small"><b>1. Hangi gün ve saatte görev almak istiyorsunuz?</b></div><div class="stack" style="gap:4px">${otur}</div>
+    ${f.k ? `<div class="small"><b>2. Takas edebileceğiniz hocalar</b> <span class="muted">(yalnız takastan sonra iki tarafın da görevlendirme kurallarına uyduğu hocalar; yük farkı küçük olan önce)</span></div>${aday}` : ''}
+    ${f.kg ? `<label class="f">Açıklama (zorunlu)<textarea id="tAcik" rows="2">${esc(f.ac || '')}</textarea></label>` : ''}
+    <p class="small muted" style="margin:0">Seçtiğiniz hocaya portal bildirimi ve e-posta gider. O kabul ederse son karar okul yönetiminindir; onaylanana kadar göreviniz değişmez.</p>${alt}
+    <div class="row" style="gap:8px"><button class="btn" data-act="tGonder" ${f.kg ? '' : 'disabled'}>Takas önerisini gönder</button><button class="btn ghost" data-act="tKapat">Vazgeç</button></div></div>`;
+}
 function vGorev() {
-  const G = V.gorevler;
-  return `<div class="panel"><h3>Yaklaşan görevlerim</h3>${G.length ? `<div class="scroll"><table><thead><tr><th>Tarih</th><th>Saat</th><th>Görev</th><th>Yer / ayrıntı</th></tr></thead><tbody>${G.map(t => `<tr><td>${esc(t.tarih)}</td><td class="mono">${esc(t.saat)}</td><td><b>${esc(t.gorev)}</b></td><td>${esc(t.yer)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Tanımlı görev yok.</p>'}</div>`;
+  const G = V.gorevler || [];
+  const eski = G.length ? `<div class="panel"><h3>Yaklaşan görevlerim</h3><div class="scroll"><table><thead><tr><th>Tarih</th><th>Saat</th><th>Görev</th><th>Yer / ayrıntı</th></tr></thead><tbody>${G.map(t => `<tr><td>${esc(t.tarih)}</td><td class="mono">${esc(t.saat)}</td><td><b>${esc(t.gorev)}</b></td><td>${esc(t.yer)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+  if (!TH) return eski + '<div class="panel muted">Sınav görevleriniz yükleniyor…</div>';
+  const SG = TH.gorevler;
+  const satir = g => `<tr><td class="small">${esc(g.sinav)}</td><td>${esc(g.tr)}</td><td class="mono">${esc(g.saat)}</td><td><b>${esc(g.gorev)}</b></td><td>${esc(g.yer)}</td><td>${
+    g.bekleyen ? `<span class="pill p-warn">${esc(g.bekleyen)}</span>` : g.durum === 'değişecek' ? '<span class="pill p-warn">Gün/saat değişecek</span>'
+    : g.acik ? `<div class="row" style="gap:4px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm ghost" data-act="tAc" data-tur="mazeret" data-g="${esc(g.id)}">Mazeret bildir</button>${g.takas && !g.kesin ? `<button class="btn sm ghost" data-act="tAc" data-tur="takas" data-g="${esc(g.id)}">Takas talep et</button>` : ''}</div>` : '<span class="small muted">Talep süresi doldu – okul yönetimiyle iletişime geçin</span>'}</td></tr>${tForm && tForm.g === g.id ? `<tr><td colspan="6">${vTalepForm(g)}</td></tr>` : ''}`;
+  const yeni = `<div class="panel stack"><h3 style="margin:0">${G.length ? 'Sınav görevlerim' : 'Yaklaşan görevlerim'}</h3>
+    ${tMsg ? `<div class="note n-ok small">${esc(tMsg)}</div>` : ''}
+    ${SG.length ? `<div class="scroll"><table><thead><tr><th>Sınav</th><th>Tarih</th><th>Saat</th><th>Görev</th><th>Yer / ayrıntı</th><th></th></tr></thead><tbody>${SG.map(satir).join('')}</tbody></table></div>
+      <p class="small muted" style="margin:0">Mazeret bildirebilir ya da başka gün/saatteki bir görevle takas talep edebilirsiniz (writing grading görevlerinde takas yok). Görev listesi kesinleşince yalnız mazeret bildirilebilir. Görev gününden ${TH.sonGun || 4} gün önce saat 17:00'den sonra okul yönetimiyle iletişime geçin.</p>` : '<p class="muted">Yaklaşan sınav göreviniz yok.</p>'}</div>`;
+  const tek = TH.teklif.map(t => `<div class="note n-hl stack" style="gap:6px"><b>${esc(t.ad)} size görev takası önerdi${t.sinav ? ' (' + esc(t.sinav) + ')' : ''}</b>
+    ${t.kgOzet ? `<div>Bırakacağınız göreviniz: <b>${esc(t.kgOzet)}</b></div><div>Alacağınız görev: <b>${esc(t.gOzet)}</b></div>` : `<div>Onun görevi: <b>${esc(t.gOzet)}</b></div>`}<div class="small">Açıklama: ${esc(t.aciklama)}</div>
+    ${t.kgOzet ? '' : t.secenek.length ? `<label class="f">Karşılığında vereceğiniz göreviniz<select id="tk-${esc(t.id)}">${t.secenek.map(x => `<option value="${esc(x.id)}">${esc(x.ozet)}</option>`).join('')}</select></label>` : '<div class="small muted">Takasa uygun göreviniz yok (görev günü yakın ya da başka talep var).</div>'}
+    <div class="row" style="gap:8px">${t.kgOzet || t.secenek.length ? `<button class="btn sm" data-act="tKabul" data-id="${esc(t.id)}">Kabul ediyorum</button>` : ''}<button class="btn sm ghost" data-act="tRed" data-id="${esc(t.id)}">Kabul etmiyorum</button></div></div>`).join('');
+  const tal = TH.talepler.length ? `<div class="panel"><h3>Taleplerim</h3><div class="scroll"><table><thead><tr><th>Tarih</th><th>Talep</th><th>Görev</th><th>Durum</th><th></th></tr></thead><tbody>${TH.talepler.map(t => `<tr><td class="small">${esc(t.tarih)}</td><td>${esc(t.turAd)}${t.istenen ? '<br><span class="small muted">İstenen: ' + esc(t.istenen) + '</span>' : ''}${t.kad ? '<br><span class="small muted">Hoca: ' + esc(t.kad) + '</span>' : ''}</td>
+    <td class="small">${esc(t.gOzet)}${t.kgOzet ? '<br>↔ ' + esc(t.kgOzet) : ''}</td><td><span class="pill ${T_DURUM[t.durum] || 'p-mut'}">${esc(t.durum)}</span>${t.kararNot ? '<br><span class="small muted">' + esc(t.kararNot) + '</span>' : ''}</td>
+    <td>${t.geriCek ? `<button class="btn sm ghost" data-act="tGeri" data-id="${esc(t.id)}">Geri çek</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+  return `<div class="stack">${tek}${yeni}${eski}${tal}</div>`;
 }
 /** Salt okunur jüri ekranı (2. ve 3. kullanım): notlar kâğıda yazılır. */
 function vJuriSalt(J) {
@@ -552,6 +621,8 @@ function vJuri(proj) {
     <div class="row"><button class="btn sm ghost" data-act="pv" data-v="proj">Projeksiyon ekranını aç</button></div></div>
     ${J.kapali ? `<div class="note n-acc">Bu jüride sınavlar tamamlanmıştır; size yeni öğrenci gönderilmeyecektir. Mevcut çiftinizin sınavını ve not girişini bitirip SINAV BİTTİ'ye bastıktan sonra ayrılabilirsiniz.</div>` : ''}${ek}
     ${anketKarti('S')}<div class="grid g2">${kart}</div>
+    ${J.bitir ? (J.bitir.bitti ? `<div class="note n-ok">Sınav bitirildi (${esc(J.bitir.saat)}). Bütün notlarınız gönderildi. Teşekkürler.</div>`
+      : `<div class="panel row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="juriBitir" ${J.bitir.aktif ? '' : 'disabled'}>Tüm notlar girildi – Sınavı bitir</button><span class="small muted">${J.bitir.aktif ? 'Basınca jürinize yeni öğrenci gönderilmez.' : esc(J.bitir.neden || '')}</span></div>`) : ''}
     <p class="small muted">Listenizde olmayan bir öğrenci kapıya gelirse: "Sorun yaşıyorum" düğmesine basın ve öğrencinin adını yazın. Öğrenciyi de kantin tarafındaki okul girişinin oradaki kayıt masasına yönlendirin.</p></div>`;
 }
 /* Jüri ekranında kısa ses (yönetim mesajı geldiğinde, bir kez) */
@@ -576,13 +647,143 @@ function vWriting() {
   return `<div class="stack"><div class="panel stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(z.cls)} · ${z.rol} grading</h2><button class="btn sm ghost" data-act="zarf" data-c="">Zarflara dön</button></div>${info}${ozet}${kagit}
     <p class="small muted">Kriterler: Content 5 · Organization 5 · Grammatical Competence 5 · Lexical Competence 5. Özel durumlar: ilgisiz yazı 5, kısa yazı 4, boş kâğıt 1, girmedi G.</p></div><div class="panel stack">${rows}${btn}</div></div>`;
 }
+/* ---------- Writing kâğıtlarım: taranmış kâğıtlar, kör grading (S19 4. adım; 27.11.2026) ----------
+ * Grader yalnız kâğıt numarasını ve öğrenci bilgileri kapatılmış sayfaları görür; eşinin adını ve notunu görmez. */
+let WK = null, wkA = null, wkF = null, wkMsg = '', wkHata = '', wkRes = {}, wkInd = '';
+async function wkYukle() { try { const r = await run('apiHocaWKagit', ot); if (!r.err) { WK = r; render(); } } catch (e) { } }
+function wkSay() { const L = WK.sinavlar.flatMap(x => x.kagit), p = L.filter(k => k.puan).length, kb = (WK.kararlar || []).flatMap(x => x.liste).filter(k => !k.karar).length;
+  return (L.length ? `${L.length} kâğıt · ${p} puanlandı${p < L.length ? ' · <b>' + (L.length - p) + ' bekliyor</b>' : ''}` : '') + (kb ? `${L.length ? ' · ' : ''}<b>${kb} birim kararı bekliyor</b>` : ''); }
+let wkKR = null, wkKRF = null, wkKRG = {};
+const wkKRDeg = new Set();   // MehDer 17.12.2026: karar verilmiş kâğıtta düğmeler "Kararı değiştir" ile açılır
+const WK_OZ = { ezber: 'Ezber (5)', az: 'Çok az cümle (5)', bos: 'Boş kâğıt (1)' };
+function wkPStr(p, bent) { if (!p) return '—'; if (p.oz) return 'Özel durum: ' + (WK_OZ[p.oz] || p.oz); return p.b.map((v, i) => (bent && !bent.includes(i)) || v == null ? '·' : v).join(' – '); }
+function vWKarar() {
+  const KL = WK.kararlar || []; if (!KL.length) return '';
+  return KL.map(x => `<div class="panel stack" style="gap:8px"><h3 style="margin:0">${esc(x.sinav)} · Birim kararı bekleyen kâğıtlar</h3>
+    <p class="small muted" style="margin:0">3. grader'ın notu en yakın grader'dan da 2 ya da daha fazla uzak olduğu için bu kâğıtların notunu birim belirler. Hesaplanan notu onaylayın ya da reddedip birimin ortak notunu girin. Grader adları gösterilmez; öğrenci bilgisi yoktur.</p>
+    ${x.liste.map(k => { const ac = wkKR === k.no, f = wkKRF || { b: [0, 0, 0, 0], oz: '', ac: '' }, gr = wkKRG[k.no];
+      return `<div class="panel stack" style="gap:6px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b class="mono">NO ${esc(k.noB)}</b>${k.karar ? `<span class="pill p-ok">${k.karar.karar === 'onay' ? 'Onaylandı' : 'Birimin notu'}: ${k.karar.son} · ${esc(k.karar.kim)}</span>` : '<span class="pill p-warn">karar bekliyor</span>'}</div>
+        <p class="small muted" style="margin:0">${esc(k.neden || '')}</p>
+        <div class="scroll"><table><thead><tr><th></th><th>C – O – G – L</th></tr></thead><tbody>${k.g.map((g, i) => `<tr><td>${i + 1}. grader</td><td>${g ? esc(wkPStr(g.puan, g.bentler)) : '—'}</td></tr>`).join('')}<tr><td><b>Hesaplanan</b></td><td><b>${k.hesap.n20} / 20 = ${k.hesap.n100}</b></td></tr></tbody></table></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm ghost" data-act="wkKRSayfa" data-sid="${esc(x.sid)}" data-no="${k.no}">${gr ? 'Sayfaları gizle' : 'Kâğıdı göster'}</button>
+          ${k.karar && !wkKRDeg.has(k.no) && !ac ? `<button class="btn sm ghost" data-act="wkKRDeg" data-no="${k.no}">Kararı değiştir</button>` : `<button class="btn sm" data-act="wkKROnay" data-sid="${esc(x.sid)}" data-no="${k.no}" data-n="${k.hesap.n100}">Hesaplanan notu onayla (${k.hesap.n100})</button>
+          <button class="btn sm ghost" data-act="wkKRAc" data-no="${k.no}">Reddet ve birimin notunu gir</button>${k.karar ? `<button class="btn sm ghost" data-act="wkKRDegVaz" data-no="${k.no}">Vazgeç</button>` : ''}`}</div>
+        ${gr ? `<div class="stack">${[1, 2].map(p => { const r = wkRes[x.sid + '|' + k.no + '|' + p]; if (!r) { wkResim(x.sid, k.no, p); return '<div class="small muted">Sayfa ' + p + ' yükleniyor…</div>'; } if (r === 'yukleniyor') return '<div class="small muted">Sayfa ' + p + ' yükleniyor…</div>'; if (r.startsWith('hata:')) return '<div class="small muted">Sayfa ' + p + ': ' + esc(r.slice(5)) + '</div>'; return `<img src="${r}" alt="Sayfa ${p}" style="width:100%;border:1px solid #ccc;background:#fff">`; }).join('')}</div>` : ''}
+        ${ac ? `<div class="panel stack" style="gap:6px"><b class="small">Birimin ortak notu</b>
+          <div class="row" style="gap:8px;flex-wrap:wrap">${WK.bent.map((ad, i) => `<label class="f small" style="margin:0">${esc(ad)}<select data-wkkrb="${i}" style="width:auto"><option value="">–</option>${[1, 2, 3, 4, 5].map(v => `<option ${f.b[i] === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`).join('')}
+          <label class="f small" style="margin:0">Ya da özel durum<select data-wkkroz style="width:auto"><option value="">Yok</option>${Object.keys(WK_OZ).map(o => `<option value="${o}" ${f.oz === o ? 'selected' : ''}>${WK_OZ[o]}</option>`).join('')}</select></label></div>
+          <label class="f small" style="margin:0">Açıklama (zorunlu; ör. birim toplantısı tarihi)<input data-wkkrac value="${esc(f.ac)}"></label>
+          <div class="row" style="gap:6px"><button class="btn sm" data-act="wkKRRet" data-sid="${esc(x.sid)}" data-no="${k.no}">Birimin notunu kaydet</button><button class="btn sm ghost" data-act="wkKRVaz">Vazgeç</button></div></div>` : ''}</div>`; }).join('')}</div>`).join('');
+}
+async function wkKarar(sid, no, onay) { wkKRDeg.delete(no);
+  const f = wkKRF || {};
+  if (!onay && !f.oz && !(f.b || []).every(v => v)) return bilgi('Dört bendin hepsini seçin ya da bir özel durum seçin.');
+  if (!onay && !String(f.ac || '').trim()) return bilgi('Açıklama yazın (ör. birim toplantısı tarihi).');
+  try { const r = await run('apiHocaWKagitIslem', ot, 'karar', { sid, no, karar: onay ? 'onay' : 'ret', b: onay || f.oz ? null : f.b, oz: onay ? '' : f.oz, aciklama: onay ? '' : f.ac });
+    if (r.err === 'OTURUM') { ot = null; return yukle(); }
+    if (r.sinavlar) WK = r; wkMsg = r.mesaj || ''; wkInd = r.hata || ''; wkKR = null; wkKRF = null; render(true); window.scrollTo(0, 0);
+  } catch (e) { hataGoster(e); }
+}
+const wkGrup = () => WK && wkA ? WK.sinavlar.find(x => x.sid === wkA.sid && x.rol === wkA.rol) : null;
+function wkPuanMetin(p) { if (!p) return ''; if (p.oz) { const o = WK.oz.find(x => x.k === p.oz); return 'Özel durum: ' + (o ? o.ad : p.oz); } if (p.b.some(v => v == null)) return p.b.map((v, i) => v == null ? null : WK.bent[i] + ': ' + v).filter(Boolean).join(' · '); return p.b.join(' · ') + ' = ' + p.b.reduce((a, v) => a + v, 0) + ' / 20'; }
+async function wkResim(sid, no, sayfa) {
+  const k = sid + '|' + no + '|' + sayfa; if (wkRes[k]) return;
+  wkRes[k] = 'yukleniyor';
+  try { const r = await run('apiHocaWKagitIslem', ot, 'goster', { sid, no, sayfa }); wkRes[k] = r.resim || ('hata:' + (r.hata || r.err || '')); } catch (e) { wkRes[k] = 'hata:' + ((e && e.message) || e); }
+  render(true);
+}
+function vWKagitH() {
+  if (!WK) return '<div class="panel muted">Writing kâğıtlarınız yükleniyor…</div>';
+  const g = wkGrup();
+  if (g && wkA.no) return vWKagitTek(g);
+  if (!WK.sinavlar.length && !(WK.kararlar || []).length) return '<div class="panel">Size atanmış writing kâğıdı yok.</div>';
+  return `<div class="stack">${wkMsg ? `<div class="note n-ok small">${esc(wkMsg)}</div>` : ''}${wkHata && !(wkA && wkA.no) ? `<div class="note n-bad small">${esc(wkHata)}</div>` : ''}${wkInd ? `<div class="note n-hl small">${esc(wkInd)}</div>` : ''}${vWKarar()}${WK.sinavlar.map(x => {
+    const sure = (x.bas || x.bit) ? `<p class="small" style="margin:0">${x.bas ? 'Başlangıç: <b>' + esc(x.bas) + '</b>' : ''}${x.bas && x.bit ? ' · ' : ''}${x.bit ? 'Bitiş: <b>' + esc(x.bit) + '</b>' : ''}</p>` : '';
+    if (!x.basladi) return `<div class="panel stack" style="gap:8px"><h3 style="margin:0">${esc(x.sinav)} · writing ${esc(x.rolAd)}</h3>${sure}<div class="note n-hl small">Size ${x.n} kâğıt atandı. Kâğıtlar <b>${esc(x.bas)}</b> itibarıyla burada açılacak.</div></div>`;
+    const p = x.kagit.filter(k => k.puan).length, hepsi = p === x.kagit.length;
+    const bitir = x.kilit ? `<div class="note n-ok small">${x.kilitNeden === 'teslim' ? '<b>Değerlendirmenizi bitirdiniz</b> (' + esc(x.kilitZaman) + '). Puanlarınız kilitli.' : '<b>Değerlendirme süresi doldu</b> (' + esc(x.kilitZaman) + '). Puanlarınız kilitlendi.'} Düzeltme gerekiyorsa okul yönetimine başvurun.</div>`
+      : `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="wkBitir" data-sid="${esc(x.sid)}" data-rol="${x.rol}" ${hepsi ? '' : 'disabled'}>Değerlendirmelerimi bitirdim</button><span class="small muted">${hepsi ? 'Bastıktan sonra puanlarınızı değiştiremezsiniz.' : 'Bütün kâğıtları puanlayınca etkinleşir.'}${x.bit ? ' Bitişe (' + esc(x.bit) + ') kadar basmazsanız puanlarınız kendiliğinden kilitlenir.' : ''}</span></div>${x.acildi ? '<div class="note n-hl small">Yönetim kilidinizi açtı: düzeltmenizi yapıp yeniden "Değerlendirmelerimi bitirdim" deyin.</div>' : ''}`;
+    return `<div class="panel stack" style="gap:8px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h3 style="margin:0">${esc(x.sinav)} · writing ${esc(x.rolAd)}${x.lv ? ' · ' + esc(x.lv) + ' düzeyi' : ''}</h3>
+      <span class="pill ${p === x.kagit.length ? 'p-ok' : 'p-warn'}">${p} / ${x.kagit.length} kâğıt puanlandı</span></div>
+      ${sure || (x.tarih ? `<p class="small muted" style="margin:0">Görev tarihi: ${esc(x.tarih)}</p>` : '')}
+      <p class="small muted" style="margin:0">Kâğıtlarda öğrenci bilgisi yoktur; yalnız kâğıt numarası görünür. ${x.rol === 3 ? 'Notlandırma kördür: diğer grader\'ların notlarını ve adlarını görmezsiniz. Her kâğıtta yalnız istenen bentleri puanlayın.' : 'Notlandırma kördür: diğer grader\'ın notunu görmezsiniz. Puanlarınızı "Değerlendirmelerimi bitirdim" diyene kadar (en geç bitiş saatine kadar) değiştirebilirsiniz.'}</p>
+      <div class="scroll"><table><thead><tr><th>Kâğıt no</th><th>Sayfa</th><th>Puanınız</th><th></th></tr></thead><tbody>${x.kagit.map(k => `<tr><td class="mono"><b>${esc(k.noB)}</b></td><td class="small">${k.sayfa.length === 2 ? '2 sayfa' : k.sayfa.length ? 'yalnız ' + k.sayfa[0] + '. sayfa' : '–'}${x.rol === 3 ? '<br><span class="muted">' + (k.ozel ? 'bütün kâğıt (özel durum)' : 'yalnız ' + esc(k.bent.map(i => WK.bent[i]).join(', '))) + '</span>' : ''}</td>
+        <td>${k.puan ? `<span class="pill p-ok">${esc(wkPuanMetin(k.puan))}</span>` : '<span class="pill p-warn">bekliyor</span>'}${k.kilit3 ? ' <span class="small muted">(3. grader\'da)</span>' : ''}</td>
+        <td><button class="btn sm${k.puan ? ' ghost' : ''}" data-act="wkAc" data-sid="${esc(x.sid)}" data-rol="${x.rol}" data-no="${k.no}">${k.puan ? 'Aç' : 'Puanla'}</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-act="wkPdf" data-sid="${esc(x.sid)}" data-rol="${x.rol}" data-hep="1">Bütün kâğıtlarımı indir (PDF)</button>${p < x.kagit.length && p ? `<button class="btn sm ghost" data-act="wkPdf" data-sid="${esc(x.sid)}" data-rol="${x.rol}" data-hep="0">Puanlanmamışları indir (PDF)</button>` : ''}</div>
+      <p class="small muted" style="margin:0">İndirilen PDF'te de öğrenci bilgileri kapatılmıştır. İndirme kayda geçer. Kâğıtları kimseyle paylaşmayın; işiniz bitince silin.</p>${bitir}</div>`; }).join('')}</div>`;
+}
+function vWKagitTek(g) {
+  const i = g.kagit.findIndex(k => k.no === wkA.no), k = g.kagit[i]; if (!k) { wkA.no = null; return vWKagitH(); }
+  if (!wkF || wkF.no !== k.no) wkF = { no: k.no, b: k.puan && k.puan.b ? k.puan.b.map(v => v || 0) : [0, 0, 0, 0], oz: k.puan ? k.puan.oz : '' };
+  const u3 = g.rol === 3, kismi = u3 && !k.ozel, istek = kismi ? k.bent : [0, 1, 2, 3];
+  const resim = p => { const r = wkRes[g.sid + '|' + k.no + '|' + p]; if (!r) { wkResim(g.sid, k.no, p); return '<div class="panel muted small">Sayfa ' + p + ' yükleniyor…</div>'; }
+    if (r === 'yukleniyor') return '<div class="panel muted small">Sayfa ' + p + ' yükleniyor…</div>'; if (r.startsWith('hata:')) return '<div class="note n-bad small">Sayfa ' + p + ': ' + esc(r.slice(5)) + '</div>';
+    return `<div><div class="small muted">NO ${esc(k.noB)} · sayfa ${p}</div><img src="${r}" alt="Kâğıt ${esc(k.noB)} sayfa ${p}" style="width:100%;border:1px solid var(--line, #ccc);background:#fff"></div>`; };
+  const bent = WK.bent.map((ad, j) => istek.includes(j) ? `<div><div class="small"><b>${esc(ad)}</b></div><div class="row" style="gap:4px;flex-wrap:nowrap">${[1, 2, 3, 4, 5].map(v => `<button class="btn sm${wkF.b[j] === v && !wkF.oz ? '' : ' ghost'}" style="min-width:38px" data-act="wkB" data-j="${j}" data-v="${v}" ${k.kilit ? 'disabled' : ''}>${v}</button>`).join('')}</div></div>`
+    : `<div class="small muted">${esc(ad)}: bu bent sizden istenmiyor</div>`).join('');
+  const top = wkF.b.every(v => v) ? wkF.b.reduce((a, v) => a + v, 0) : null;
+  const u3not = !u3 ? '' : kismi ? `<div class="note n-hl small"><b>Bu kâğıdı yalnızca ${esc(istek.map(i => WK.bent[i]).join(', '))} açısından değerlendirin.</b> Diğer grader'ların notlarını ve adlarını görmezsiniz.</div>`
+    : `<div class="note n-hl small"><b>${esc(WK.ozelUyari)}</b> Diğer grader'ların notlarını ve adlarını görmezsiniz.</div>`;
+  return `<div class="stack"><div class="panel row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><div class="small muted">${esc(g.sinav)} · writing ${esc(g.rolAd)} · kâğıt ${i + 1} / ${g.kagit.length}</div><h2 style="margin:0" class="mono">NO ${esc(k.noB)}</h2></div>
+    <div class="row" style="gap:6px"><button class="btn sm ghost" data-act="wkGit" data-d="-1" ${i ? '' : 'disabled'}>‹ Önceki</button><button class="btn sm ghost" data-act="wkGit" data-d="1" ${i < g.kagit.length - 1 ? '' : 'disabled'}>Sonraki ›</button><button class="btn sm ghost" data-act="wkListe">Listeye dön</button></div></div>
+    <div class="wkduz">
+      <div class="stack">${k.sayfa.length ? k.sayfa.map(resim).join('') : '<div class="note n-hl">Bu kâğıdın sayfaları henüz taranmadı.</div>'}${k.sayfa.length === 1 ? `<div class="note n-hl small">Bu kâğıdın ${k.sayfa[0] === 1 ? '2.' : '1.'} sayfası henüz taranmadı. Sınav birimi yüklediğinde burada görünür.</div>` : ''}</div>
+      <div class="panel stack" style="gap:10px;align-self:start;position:sticky;top:8px">
+        ${k.kilit ? `<div class="note n-hl small">${k.kilit3 ? 'Bu kâğıt 3. grader\'a gitti; puanınız artık değiştirilemez.' : 'Değerlendirmeniz kilitli; puan değiştirilemez.'}</div>` : ''}
+        ${u3not}${bent}
+        ${kismi ? '' : `<label class="f small" style="margin:0">Özel durum<select id="wkOz" ${k.kilit ? 'disabled' : ''}><option value="">Yok (normal puanlama)</option>${WK.oz.map(o => `<option value="${o.k}" ${wkF.oz === o.k ? 'selected' : ''}>${esc(o.ad)} → ${o.n}</option>`).join('')}</select></label>`}
+        <div class="small">${wkF.oz ? '<b>Özel durum seçildi</b>; bent puanları kaydedilmez.' : u3 ? (istek.every(i => wkF.b[i]) ? 'İstenen bentler puanlandı.' : 'İstenen bentlerin hepsini puanlayın.') : top != null ? `Toplam: <b>${top} / 20</b> (${top * 5} / 100)` : 'Dört bendin hepsini puanlayın.'}</div>
+        ${wkHata ? `<div class="note n-bad small">${esc(wkHata)}</div>` : ''}${wkMsg ? `<div class="note n-ok small">${esc(wkMsg)}</div>` : ''}
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn" data-act="wkKaydet" data-son="1" ${k.kilit ? 'disabled' : ''}>Kaydet ve sonraki</button><button class="btn ghost" data-act="wkKaydet" data-son="0" ${k.kilit ? 'disabled' : ''}>Kaydet</button></div>
+        ${k.puan ? `<div class="small muted">Kayıtlı puanınız: ${esc(wkPuanMetin(k.puan))}${k.zaman ? ' · ' + esc(k.zaman) : ''}</div>` : ''}
+        <p class="small muted" style="margin:0">Bentler: Content, Organization, Grammatical Competence, Lexical Competence (1–5). Ölçüt: AUSFL Writing Grading Criteria.</p></div></div></div>`;
+}
+function wkJs(src) { return new Promise((ok, no) => { if (window.jspdf) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('PDF kütüphanesi yüklenemedi; internet bağlantınızı kontrol edin.')); document.head.appendChild(s); }); }
+async function wkPdf(sid, rol, hep) {
+  const g = WK.sinavlar.find(x => x.sid === sid && x.rol === rol); if (!g) return;
+  const L = g.kagit.filter(k => k.sayfa.length && (hep || !k.puan)); if (!L.length) { wkInd = 'İndirilecek taranmış kâğıt yok.'; return render(true); }
+  try {
+    await wkJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }); let ilk = true;
+    for (let i = 0; i < L.length; i += 6) {
+      wkInd = `PDF hazırlanıyor: ${Math.min(i + 6, L.length)} / ${L.length} kâğıt…`; render(true);
+      const r = await run('apiHocaWKagitIslem', ot, 'indir', { sid, nos: L.slice(i, i + 6).map(k => k.no) }); if (r.err || r.hata) throw new Error(r.hata || r.err);
+      for (const k of r.kagit) for (const p of k.sayfalar) {
+        if (!ilk) doc.addPage(); ilk = false;
+        const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = p.resim; });
+        const o = Math.min(200 / im.width, 282 / im.height), w = im.width * o, h = im.height * o; doc.addImage(p.resim, 'JPEG', (210 - w) / 2, 10, w, h);
+        doc.setFontSize(9); doc.text('NO: ' + k.noB + ' · sayfa ' + p.sayfa, 5, 6);
+      }
+    }
+    doc.save(g.sinav + ' – writing ' + g.rolAd + ' kâğıtları.pdf'); wkInd = L.length + ' kâğıt indirildi (öğrenci bilgileri kapatılmış).';
+  } catch (e) { wkInd = 'İndirme yapılamadı: ' + ((e && e.message) || e); }
+  render(true);
+}
+async function wkKaydet(sonraki) {
+  const g = wkGrup(), oz = ($('#wkOz') || {}).value || '', k = g.kagit.find(x => x.no === wkA.no), istek = g.rol === 3 && !k.ozel ? k.bent : [0, 1, 2, 3]; wkF.oz = oz;
+  if (!oz && !istek.every(i => wkF.b[i])) { wkHata = g.rol === 3 && !k.ozel ? 'İstenen bentlerin hepsini puanlayın.' : 'Dört bendin hepsini puanlayın ya da bir özel durum seçin.'; wkMsg = ''; return render(true); }
+  try { const r = await run('apiHocaWKagitIslem', ot, 'puan', { sid: g.sid, no: wkA.no, rol: g.rol, b: oz ? null : wkF.b.map((v, i) => istek.includes(i) ? v : null), oz });
+    if (r.err === 'OTURUM') { ot = null; return yukle(); }
+    if (r.hata) { wkHata = r.hata; wkMsg = ''; if (r.sinavlar) WK = r; return render(true); }
+    WK = r; wkHata = ''; wkMsg = r.mesaj || ''; wkF = null;
+    if (sonraki) { const g2 = wkGrup(), i = g2.kagit.findIndex(k => k.no === wkA.no), sira = g2.kagit.slice(i + 1).concat(g2.kagit.slice(0, i)), n = sira.find(k => !k.puan);
+      if (n) wkA.no = n.no; else { wkA.no = null; wkMsg = 'Bütün kâğıtlarınızı puanladınız. Teşekkürler.'; } }
+    render(true); window.scrollTo(0, 0);
+  } catch (e) { hataGoster(e); }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'wkOz' && wkF) { wkF.oz = e.target.value; wkHata = ''; e.target.blur(); render(true); }
+  const ds = (e.target && e.target.dataset) || {};
+  if (wkKRF && ds.wkkrb != null) { wkKRF.b[Number(ds.wkkrb)] = Number(e.target.value) || 0; if (e.target.value) wkKRF.oz = ''; }
+  if (wkKRF && ds.wkkroz != null) wkKRF.oz = e.target.value;
+  if (wkKRF && ds.wkkrac != null) wkKRF.ac = e.target.value; });
 function render(force) {
   if (!force && (editing() || basili)) { bekle = true; return; }
   bekle = false;
   if (!V) { $('#ust').hidden = true; $('#app').innerHTML = vGiris(); return; }
   $('#ust').hidden = false; $('#baslik').textContent = V.ad;
   let b = '';
-  if (pv === 'gorev') b = vGorev(); else if (pv === 'speaking') b = vJuri(false); else if (pv === 'proj') b = vJuri(true); else if (pv === 'writing') b = vWriting();
+  if (pv === 'gorev') b = vGorev(); else if (pv === 'speaking') b = vJuri(false); else if (pv === 'proj') b = vJuri(true); else if (pv === 'writing') b = vWriting(); else if (pv === 'wkagit') b = vWKagitH();
   else if (pv === 'birim') b = vBirim();
   else if (pv === 'gecmis') b = '<div class="panel"><h3>Geçmiş görevler</h3><p class="muted">Tamamlanan sınav görevleriniz sınav döneminden sonra burada salt okunur olarak listelenir.</p></div>';
   else if (pv === 'anketS' || pv === 'anketW') b = vAnket(pv.slice(-1));
@@ -591,13 +792,14 @@ function render(force) {
   const jmL = (V.juri && V.juri.jmsj || []).filter(m => !m.okundu);
   const jm = jmL.map(m => `<div class="res r-hl" style="margin-bottom:10px"><div class="big">Yönetimden mesaj · ${esc(m.saat)}</div><p><b>${esc(m.metin)}</b></p><div><button class="btn" data-act="okudum" data-id="${esc(m.id)}">Okudum</button></div></div>`).join('');
   if (jm) uyar('jm:' + jmL.map(m => m.id).join(','));
-  const ust = jm + (sorun.acik ? vSorun() : '') + vMesajlar(V.msj, pv === 'menu');
+  const tb = TH && TH.bildirim.length ? `<div class="res r-hl" style="margin-bottom:10px"><div class="big">Görev bildirimi</div>${TH.bildirim.map(b => `<p><span class="small muted">${esc(b.tarih)}</span><br><b>${esc(b.metin)}</b></p>`).join('')}<div class="row" style="gap:8px"><button class="btn" data-act="tOkudum">Okudum</button>${pv !== 'gorev' ? '<button class="btn ghost" data-act="pv" data-v="gorev">Görevlerimi aç</button>' : ''}</div></div>` : '';
+  const ust = jm + tb + (sorun.acik ? vSorun() : '') + vMesajlar(V.msj, pv === 'menu');
   $('#app').innerHTML = (V.adm ? '<div class="note n-hl" style="margin-bottom:14px">Yönetim adına işlem yapıyorsunuz. Girilen notlar kayıtta "yönetim" olarak görünür.</div>' : '') + (ust ? `<div class="stack" style="margin-bottom:14px">${ust}</div>` : '') + b;
 }
 /* ---------- sunucu ---------- */
 async function yukle() {
   try {
-    if (ot) { const r = await run('apiHoca', ot); if (!r.err) { V = r; store.sset('ot:' + K, ot); render(); return; } ot = null; store.sdel('ot:' + K); }
+    if (ot) { const r = await run('apiHoca', ot); if (!r.err) { V = r; store.sset('ot:' + K, ot); render(); talepYukle(); wkYukle(); return; } ot = null; store.sdel('ot:' + K); }
     const c = K && store.get(ckey());
     if (c) { const r = await run('apiHocaCihaz', K, c); if (r.oturum) { ot = r.oturum; store.sset('ot:' + K, ot); return yukle(); } store.del(ckey()); }
     if (EP) { giris.ad = ''; giris.ilk = false; V = null; render(true); return; }
@@ -647,7 +849,8 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.act !== 'arm' && d.act !== 'gelmedi') armed = null;
   switch (d.act) {
-    case 'pv': pv = d.v; zarfAcik = null; hAMesaj = ''; if (pv === 'birim') { bMsg = ''; birimYukle(); } if (pv !== 'anketS' && pv !== 'anketW') hA = { l: [] }; return render(true);
+    case 'pv': if (d.v === 'wkagit') { wkA = null; wkMsg = ''; wkHata = ''; wkInd = ''; wkYukle(); }
+      pv = d.v; zarfAcik = null; hAMesaj = ''; tMsg = ''; tHata = ''; if (pv === 'gorev') talepYukle(); if (pv === 'birim') { bMsg = ''; birimYukle(); } if (pv !== 'anketS' && pv !== 'anketW') hA = { l: [] }; return render(true);
     case 'sorunAc': sorun = { acik: true, mesaj: '', tamam: false }; window.scrollTo(0, 0); return render(true);
     case 'sorunKapat': sorun = { acik: false, mesaj: '', tamam: false }; return render(true);
     case 'cikis': await run('apiCikis', ot).catch(() => { }); store.sdel('ot:' + K); store.del(ckey()); ot = null; V = null; pv = 'menu'; return yukle();
@@ -656,6 +859,37 @@ document.addEventListener('click', async e => {
     case 'zarf': zarfAcik = d.c || null; return render(true);
     case 'geldi': case 'gelmedi': case 'bitti': b.disabled = true; armed = null; return islem(d.act, { p: d.p, no: d.no });
     case 'okudum': b.disabled = true; return islem('okudum', { id: d.id });
+    case 'tAc': tForm = { g: d.g, tur: d.tur }; tHata = ''; tMsg = ''; render(true);
+      if (d.tur === 'takas') { try { const r = await run('apiHocaTalepIslem', ot, 'takasAday', { g: d.g }); if (r.err === 'OTURUM') { ot = null; return yukle(); }
+        if (!tForm || tForm.g !== d.g) return; if (r.hata || !r.takas || r.takas.hata) { tHata = r.hata || (r.takas && r.takas.hata) || 'Takas listesi alınamadı.'; } else tForm.T = r.takas; render(true); } catch (e) { hataGoster(e); } }
+      return;
+    case 'tTakasK': tFormOku(); tForm.k = d.k; tForm.kg = ''; tHata = ''; return render(true);
+    case 'tKapat': tForm = null; tHata = ''; return render(true);
+    case 'tGonder': { tFormOku(); const a = { g: tForm.g, tur: tForm.tur, aciklama: tForm.ac || '', kg: tForm.kg || '' };
+      if (a.tur === 'takas' && !a.kg) { tHata = 'Takas edeceğiniz hocayı seçin.'; return render(true); }
+      if ((a.aciklama || '').trim().length < 10) { tHata = 'Açıklama yazın (en az 10 karakter).'; return render(true); }
+      if (!(await onayla(a.tur === 'takas' ? 'Takas önerisi seçtiğiniz hocaya gönderilsin mi? (portal bildirimi ve e-posta)' : 'Mazeret bildiriminiz yönetime gönderilsin mi?\n\n' + (TH.yonNot || ''), 'Gönder', 'Vazgeç'))) return;
+      b.disabled = true; return tIslem('talep', a, () => { tForm = null; }); }
+    case 'tGeri': if (!(await onayla('Bu talebi geri çekmek istiyor musunuz?', 'Geri çek', 'Vazgeç'))) return; b.disabled = true; return tIslem('geriCek', { id: d.id });
+    case 'tKabul': { const sel = document.getElementById('tk-' + d.id); if (!(await onayla('Takası kabul ediyorsunuz. Yönetim onaylarsa görevleriniz yer değiştirecek. Devam edilsin mi?', 'Kabul ediyorum', 'Vazgeç'))) return; b.disabled = true; return tIslem('takasYanit', { id: d.id, kabul: true, g: sel && sel.value }); }
+    case 'tRed': if (!(await onayla('Takas önerisini kabul etmiyorsunuz. Emin misiniz?', 'Evet', 'Vazgeç'))) return; b.disabled = true; return tIslem('takasYanit', { id: d.id, kabul: false });
+    case 'tOkudum': b.disabled = true; return tIslem('okudum', {});
+    case 'juriBitir': if (!(await onayla('Bütün çiftlerinizin sınavı bitti ve notları girildi. Sınavı bitirdiğinizde jürinize yeni öğrenci gönderilmez. Devam edilsin mi?', 'Sınavı bitir', 'Vazgeç'))) return; b.disabled = true; return islem('juriBitir', {});
+    case 'wkAc': wkA = { sid: d.sid, rol: Number(d.rol), no: d.no }; wkF = null; wkMsg = ''; wkHata = ''; window.scrollTo(0, 0); return render(true);
+    case 'wkListe': wkA = null; wkF = null; wkHata = ''; return render(true);
+    case 'wkGit': { const g = wkGrup(), i = g.kagit.findIndex(k => k.no === wkA.no), n = g.kagit[i + Number(d.d)]; if (n) { wkA.no = n.no; wkF = null; wkMsg = ''; wkHata = ''; } window.scrollTo(0, 0); return render(true); }
+    case 'wkB': wkF.b[Number(d.j)] = Number(d.v); wkF.oz = ''; wkHata = ''; return render(true);
+    case 'wkKaydet': b.disabled = true; return wkKaydet(d.son === '1');
+    case 'wkBitir': if (!(await onayla('Bütün kâğıtlarınızı puanladınız. "Değerlendirmelerimi bitirdim" dediğinizde puanlarınız kilitlenir ve artık değiştiremezsiniz. Devam edilsin mi?', 'Bitirdim', 'Vazgeç'))) return; b.disabled = true;
+      try { const r = await run('apiHocaWKagitIslem', ot, 'bitirdim', { sid: d.sid, rol: Number(d.rol) }); if (r.err === 'OTURUM') { ot = null; return yukle(); } if (r.sinavlar) WK = r; wkMsg = r.hata ? '' : (r.mesaj || ''); wkHata = r.hata || ''; render(true); window.scrollTo(0, 0); } catch (e) { hataGoster(e); } return;
+    case 'wkPdf': b.disabled = true; wkMsg = ''; return wkPdf(d.sid, Number(d.rol), d.hep === '1');
+    case 'wkKRSayfa': wkKRG[d.no] = !wkKRG[d.no]; return render(true);
+    case 'wkKRDeg': wkKRDeg.add(d.no); return render(true);
+    case 'wkKRDegVaz': wkKRDeg.delete(d.no); return render(true);
+    case 'wkKRAc': wkKR = d.no; wkKRF = { b: [0, 0, 0, 0], oz: '', ac: '' }; return render(true);
+    case 'wkKRVaz': wkKR = null; wkKRF = null; return render(true);
+    case 'wkKROnay': if (!(await onayla('Hesaplanan not (' + d.n + ') birim kararı olarak onaylansın mı?', 'Onayla', 'Vazgeç'))) return; b.disabled = true; return wkKarar(d.sid, d.no, true);
+    case 'wkKRRet': if (!(await onayla('Birimin ortak notu kaydedilsin mi?', 'Kaydet', 'Vazgeç'))) return; b.disabled = true; return wkKarar(d.sid, d.no, false);
     case 'ek': b.disabled = true; return islem('ek', { j: V.juri.jid, k: Number(d.k) });
     case 'hesapla': b.disabled = true; return islem('hesapla', gonderilecek('S', d.no), 'msg-S-' + d.no, () => taslakSil('S', d.no));
     case 'wKaydet': b.disabled = true; return islem('wKaydet', gonderilecek('W', d.no), 'msg-W-' + d.no, () => taslakSil('W', d.no));
@@ -678,9 +912,13 @@ document.addEventListener('change', e => {
     return;
   }
   if (d.wabs) return islem('wGirmedi', { no: d.wabs, v: el.checked });
+  if (el.name === 'tAday') { tFormOku(); tHata = ''; return render(true); }
 });
+function tFormOku() { if (!tForm) return; const ac = $('#tAcik'), r = document.querySelector('input[name=tAday]:checked');
+  if (ac) tForm.ac = ac.value; if (r) tForm.kg = r.value; }
 function gonderilecek(g, no) { const t = TASLAK[g + no]; return t ? { no, c: t.c, oz: t.oz } : { no }; }
 document.addEventListener('input', e => {
+  if (e.target.id === 'tAcik') { tFormOku(); return; }
   if (e.target.id === 'haDiger') { const vardi = !!(hA.diger || '').trim(); hA.diger = e.target.value; if (vardi !== !!hA.diger.trim()) { const f = e.target.closest('form'); hAnketOku(V.anketler[f.dataset.tur].madde.length); render(true); const el = $('#haDiger'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (bekle && !basili && !editing()) render(); }, 0));
@@ -693,6 +931,7 @@ setInterval(async () => {
   const juriGunu = V.juri && !V.juri.yok;   // jüri günü: yönetim mesajları için 15 sn'de bir
   if (!ot || !(canli || ((bekleyen || juriGunu) && hTik % 3 === 0) || hTik % 12 === 0)) return;
   try { const r = await run('apiHoca', ot); if (!r.err) { V = r; render(); } } catch (e) { }
+  if (hTik % 12 === 0 && !tForm) talepYukle();
 }, 5000);
 yukle();
 </script>
