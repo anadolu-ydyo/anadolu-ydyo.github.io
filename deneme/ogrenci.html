@@ -626,7 +626,15 @@ let skat = null, yazAcik = false, sorunNo = '', sorunMetin = '', sonHata = '', s
 let sorunAcik = false, sorunMesaj = '', sorunTamam = null, mesajlar = [], anket = { l: [] }, anketMesaj = '';
 try { oturum = JSON.parse(store.get('ogr') || 'null'); } catch (e) { oturum = null; }
 let mKey = []; try { mKey = JSON.parse(store.get('ogrmsj') || '[]'); } catch (e) { mKey = []; }
-const L = () => DIL[dil] || DIL.tr;
+/* Erasmus vb.: Ayarlar › sonucYeri doluysa AnaSİS metinleri yerine "Sonuçlar … tarafından ilan edilecektir" (MehDer 20.12.2026) */
+let SY = false; const SY_C = {};
+const SY_M = { tr: ['Sonuçlar Uluslararası İlişkiler Birimi tarafından ilan edilecektir.', 'aday listesine'], en: ['Results will be announced by the International Relations Office.', 'candidate list'], ru: ['Результаты будут объявлены Отделом международных связей.', 'списка кандидатов'] };
+function syRep(s, d) { if (typeof s !== 'string' || s.indexOf('AnaSİS') < 0) return s; const m = SY_M[d] || SY_M.tr;
+  return s.replace(/[^.!?]*AnaSİS(?:'te|'ten| ') (?:duyurul|kontrol|öğren)[^.!?]*[.!?]( Notunuzu AnaSİS'ten kontrol edin\.)?/g, ' ' + m[0]).replace(/[^.!?]*(on AnaSİS|in AnaSİS|в AnaSİS|в системе AnaSİS)[^.!?]*[.!?]/g, ' ' + m[0])
+    .replace(/AnaSİS sınıf listesine/g, m[1]).replace(/the AnaSİS class list/g, 'the ' + m[1]).replace(/списка AnaSİS/g, m[1]).replace(/\s+/g, ' ').replace(/^ /, '').split(m[0] + ' ' + m[0]).join(m[0]); }
+function syTablo(d, K) { K = K || DIL; const ck = (K === DIL ? 'D' : 'O') + d; if (SY_C[ck]) return SY_C[ck]; const T = K[d] || K.tr, Y = {};
+  Object.keys(T).forEach(k => { const v = T[k]; Y[k] = typeof v === 'function' ? (...x) => syRep(v(...x), d) : syRep(v, d); }); return (SY_C[ck] = Y); }
+const L = () => SY ? syTablo(dil || 'tr') : (DIL[dil] || DIL.tr);
 
 function ust() { const t = L(); $('#eyebrow').textContent = t.eyebrow; $('#baslik').textContent = t.baslik; document.documentElement.lang = dil || 'tr'; document.title = t.baslik; }
 function vDil() {
@@ -645,7 +653,7 @@ function otoKaydet(olay) {
 }
 function vSorunBtn() { return `<button class="btn bad ghost" data-act="sorunAc">${esc(L().sorunBtn)}</button>`; }
 function vSorun(girissiz) {
-  const t = L(), O = OTO[dil || 'tr'] || OTO.tr;
+  const t = L(), O = SY ? syTablo(dil || 'tr', OTO) : (OTO[dil || 'tr'] || OTO.tr);
   if (sorunTamam) return `<div class="panel stack"><div class="note ${sorunTamam.acil ? 'n-bad' : 'n-ok'}">${esc(t.gonderildi)}${sorunTamam.acil ? `<br><b>${esc(t.acilNot)}</b>` : ''}</div><div><button class="btn sm ghost" data-act="sorunKapat">OK</button></div></div>`;
   /* MehDer (30.10.2026, prova): seçilen soruna sistem ekrandaki duruma göre hemen cevap verir; çözülmezse yönetime yazılır.
      Acil ve Diğer doğrudan yönetime gider. */
@@ -821,7 +829,7 @@ async function mesajYenile() {
 async function yenile() {
   await mesajYenile();
   if (oturum) {
-    try { const r = await run('apiOgrenciDurum', oturum.no, oturum.anahtar); if (r.err) { store.del('ogr'); oturum = null; } else sonG = r.g; $('#hata').hidden = true; } catch (e) { hataGoster(e); }
+    try { const r = await run('apiOgrenciDurum', oturum.no, oturum.anahtar); if (r.err) { store.del('ogr'); oturum = null; } else { sonG = r.g; if (r.g && r.g.sy) SY = true; } $('#hata').hidden = true; } catch (e) { hataGoster(e); }
   }
   if (!editing() && !basili && !dilEkrani) render();
 }
@@ -831,7 +839,7 @@ document.addEventListener('submit', async e => {
   try {
     if (f === 'giris') {
       mesaj = ''; yanlis = '';
-      sonNo = $('#no').value.replace(/\D/g, ''); const r = await run('apiOgrenciGiris', $('#no').value, $('#kod').value);
+      sonNo = $('#no').value.replace(/\D/g, ''); const r = await run('apiOgrenciGiris', $('#no').value, $('#kod').value); if (r && r.sy) SY = true;
       sonHata = r.errKod || (r.err ? 'diger' : ''); if (r.err) mesaj = errMetin(r); else if (r.wrong) yanlis = r.wrongGecmis ? t.gecmisGun(r.wrongGun, '', dil === 'tr' || !dil ? r.wrongSaatYdi : r.wrongSaat, r.wrongKagit) : t.yanlisGun(r.wrongGun, '', r.wrongSaat);
       else { oturum = { no: r.no, anahtar: r.anahtar }; store.set('ogr', JSON.stringify(oturum)); sonG = r.g; }
     } else if (f === 'sorun') {

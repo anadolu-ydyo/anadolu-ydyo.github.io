@@ -519,8 +519,8 @@ function vMenu() {
   return `<div class="menu">
     <button data-act="pv" data-v="gorev"><b>Yaklaşan görevlerim</b><span>Gözetmenlik, jüri, writing grading ve yedeklik; tarih, saat, derslik · mazeret / değişiklik talebi${TH && TH.teklif.length ? ' · <b>' + TH.teklif.length + ' takas önerisi yanıt bekliyor</b>' : ''}</span></button>
     <button data-act="pv" data-v="speaking"><b>Speaking not girişi</b><span>Sınav günü jüri ekranı ve not girişi</span></button>
-    ${WK && (WK.sinavlar.length || (WK.kararlar || []).length) ? `<button data-act="pv" data-v="wkagit"><b>Writing kâğıtlarım</b><span>${wkSay()}</span></button>` : ''}
-    <button data-act="pv" data-v="writing"><b>Writing grading</b><span>Değerlendireceğiniz zarflar (first / second)</span></button>
+    ${WK && (WK.sinavlar.length || (WK.kararlar || []).length) ? `<button data-act="pv" data-v="wkagit"><b>Writing grading</b><span>${wkSay()}</span></button>` : ''}
+    ${(V.zarflar || []).some(z => !(z.side === 'a' ? z.fDone : z.sDone)) ? `<button data-act="pv" data-v="writing"><b>Writing zarfları (eski usul)</b><span>Derslik zarfıyla değerlendirme (first / second)</span></button>` : ''}
     <button data-act="pv" data-v="gecmis"><b>Geçmiş görevler</b><span>Salt okunur</span></button>
     ${V.birimler && V.birimler.length ? `<button data-act="pv" data-v="birim"><b>Birim çalışmaları</b><span>${esc(V.birimler.join(', '))} – dosyalar ve mesajlar</span></button>` : ''}
     ${V.anket && V.anket.S && V.anket.S !== 'bekle' ? `<button data-act="pv" data-v="anketS"><b>Speaking görüş ve öneri anketi</b><span>${V.anket.S === 'tamam' ? 'Dolduruldu – teşekkürler' : 'Jüri göreviniz tamamlandı; lütfen doldurun'}</span></button>` : ''}
