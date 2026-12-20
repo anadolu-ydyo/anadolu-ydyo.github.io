@@ -535,8 +535,7 @@ function vKurallar() {
     <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="f">Yedek slotta jüri: son oturumdaki her … öğrenciye 1${inp(K + 'yedekOran', 'number', 'min="5" max="60" style="width:80px"')}</label>${ck(K + 'erken', 'Erken girmeye gönüllü öğrenci düğmesi')}${ck(K + 'anket', 'Anket açık')}</div>
     <p class="small muted" style="margin:0">Sabit kurallar (S11, S18): 5–15 dk geç kalan boş jüri bekler; 15 dk'dan fazla geç kalan alınmaz; son çağrı 15:45; son oturuma geç kalan 16:00 yedek slotta girer.</p></div></details>
   <details class="panel" ${det('yaz', false)}><summary><b>3. Yazma, çoktan seçmeli test ve grading kuralları</b></summary><div class="stack" style="margin-top:8px">
-    <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="f">Dinleme başlangıcı (sınav başından … dk sonra)${inp('yazma.dinlemeDk', 'number', 'min="0" max="60" style="width:80px"')}</label>
-      ${ck('yazma.capraz', 'Çapraz eşleşme (iki grader aynı çiftte iki kez buluşmaz)')}</div>
+    <div class="row" style="gap:12px;flex-wrap:wrap;align-items:flex-end"><label class="f">Dinleme başlangıcı (sınav başından … dk sonra)${inp('yazma.dinlemeDk', 'number', 'min="0" max="60" style="width:80px"')}</label></div>
     ${vGraderKurallari()}
     <p class="small muted" style="margin:0">Bentler 1–5 (Content, Organization, Grammar, Lexical). Bir bentte fark ≥ 2 → yalnız o bent 3. grader'a; özel durum uyuşmazlığında uyarılı 3. grader; 4. grader yok (gerekirse birime bildirim, notu birim belirler). Kâğıtlar taranır; grader yalnız rastgele kâğıt numarasını görür.</p></div></details>`;
 }
@@ -726,6 +725,22 @@ function yAdayTablo(gid) {
     <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="f">Ya da başka bir hoca<select id="yBaska"><option value="">Seçin…</option>${(SG.hocalar || []).map(h => `<option value="${sE(h.id)}">${sE(h.ad)}</option>`).join('')}</select></label>
       <button class="btn sm ghost" data-tact="ataBaska" data-g="${sE(gid)}">Ata (kurallar denetlenir)</button><button class="btn sm ghost" data-tact="adayKapat">Kapat</button></div></div>`;
 }
+let yGrMsg = '';
+function vGraderGun(T) {   // sınav günü writing grader'ları: gelmedi / ekle (MehDer 20.12.2026)
+  const G = T.grader || []; if (!G.length) return '';
+  const var_ = new Set(G.map(x => x.e)), gel = G.filter(x => !x.gelmedi).length;
+  return `<details class="panel" ${det('grGun', false)}><summary><b class="small">Sınav günü: writing grader'lar</b> <span class="small muted">(${gel} grader${G.length - gel ? ' · ' + (G.length - gel) + ' gelmedi' : ''})</span></summary><div class="stack" style="gap:6px;margin-top:6px">
+    <p class="small muted" style="margin:0">Grading günü sabahı: gelmeyen hocanın satırında "Gelmedi" deyin, gerekirse yeni grader ekleyin; sonra 10. bölümde (Writing cevap kâğıtları) "Kâğıtları dağıt"a basın. Kâğıtlar yalnız gelen grader'lara eşit bölünür. Kâğıtlar önceden dağıtıldıysa yeniden "Kâğıtları dağıt" deyince gelmeyenin puanlamadığı kâğıtlar ötekilere geçer. E-posta gitmez; portal bildirimi yazılır.</p>
+    <div class="scroll" style="max-height:320px"><table class="tt"><thead><tr><th>#</th><th>Hoca</th><th>Görev satırı</th><th>Durum</th><th></th></tr></thead><tbody>${G.map((x, i) => `<tr><td>${i + 1}</td><td>${sE(x.ad)}${x.ek ? ' <span class="pill p-mut">sınav günü eklendi</span>' : ''}</td><td>${x.n}</td>
+      <td>${x.gelmedi ? '<span class="pill p-bad">gelmedi</span>' : '<span class="pill p-ok">grader</span>'}</td>
+      <td>${x.gelmedi ? `<button class="btn sm ghost" data-tact="grGeri" data-e="${sE(x.e)}" data-ad="${sE(x.ad)}">Geri al</button>` : `<button class="btn sm ghost bad" data-tact="grGelmedi" data-e="${sE(x.e)}" data-ad="${sE(x.ad)}">Gelmedi – görevi boşalt</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="panel stack" style="gap:6px"><b class="small">Grader ekle</b>
+      <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1 1 240px">Listedeki bir hoca (görev istememiş olabilir)<select id="grEkleH"><option value="">Seçin…</option>${(SG.hocalar || []).filter(h => !var_.has((h.e || '').toLowerCase())).map(h => `<option value="${sE(h.id)}">${sE(h.ad)}</option>`).join('')}</select></label>
+        <button class="btn sm" data-tact="grEkle">Grader olarak ekle</button></div>
+      <div class="row" style="gap:6px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="flex:1 1 200px">Ya da listede olmayan yeni hoca: ad soyad<input id="grYeniAd"></label><label class="f" style="flex:1 1 220px">E-posta<input id="grYeniE" type="email"></label>
+        <button class="btn sm ghost" data-tact="grEkleYeni">Sisteme ve grader'lara ekle</button></div></div>
+    ${yGrMsg ? `<div class="note n-ok small">${sE(yGrMsg)}</div>` : ''}</div></details>`;
+}
 function vTalep() {
   const T = SD.talep; if (!T) return '';
   const bek = T.liste.filter(t => t.durum === 'yönetim bekleniyor' || t.durum === 'karşı hoca bekleniyor'), bitti = T.liste.filter(t => !bek.includes(t));
@@ -756,7 +771,7 @@ function vTalep() {
     ${T.epBekleyen ? `<div class="note n-hl small">${T.epBekleyen} bildirimin e-postası henüz gitmedi: 8. bölümde türü "Görev değişikliği bildirimi" seçip önizleyin ve gönderin.</div>` : ''}
     ${kes}${yed}
     ${bek.length ? bek.map(kart).join('') : '<p class="small muted" style="margin:0">Bekleyen talep yok.</p>'}
-    ${acik}${claude}${elle}
+    ${acik}${claude}${vGraderGun(T)}${elle}
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm ghost" data-tact="listeIndir">Güncel görev ve imza listesini indir (Excel)</button></div>
     ${ok}${gecmis}</div></details>`;
 }
@@ -1223,6 +1238,13 @@ document.addEventListener('click', async e => {
       const et = await run('apiSinavIslem', ot, 'tlpEtki', { id: SD.id, g: d.g, hid }); if (et.hata) return bilgi(et.hata);
       if (!(await onayla(ad + ' bu göreve atansın mı?\n\n' + et.etki + '\n\nİlgili hocalara portal bildirimi yazılacak.', 'Ata', 'Vazgeç'))) return; el.disabled = true;
       const r = await yIslem('tlpAta', { g: d.g, hid }); if (r) { yAday = null; yElle = ''; } }
+    if (d.tact === 'grGelmedi' || d.tact === 'grGeri') { const geri = d.tact === 'grGeri';
+      if (!(await onayla(geri ? d.ad + ' yeniden grader sayılsın mı?' : d.ad + ' gelmedi olarak işaretlensin ve writing grading görevi boşaltılsın mı?\n\nArdından "Kâğıtları dağıt"a basın; kâğıtlar gelen grader\'lara bölünür.', geri ? 'Geri al' : 'Gelmedi', 'Vazgeç'))) return;
+      el.disabled = true; const r = await yIslem('wGelmedi', { e: d.e, geri }); if (r) { yGrMsg = r.mesaj || ''; yMsg = ''; render(); } }
+    if (d.tact === 'grEkle' || d.tact === 'grEkleYeni') { const yeni = d.tact === 'grEkleYeni', hid = yeni ? '' : ($('#grEkleH') || {}).value, ad = yeni ? (($('#grYeniAd') || {}).value || '').trim() : (SG.hocalar.find(h => h.id === hid) || {}).ad, e = yeni ? (($('#grYeniE') || {}).value || '').trim() : '';
+      if (!yeni && !hid) return bilgi('Hoca seçin.'); if (yeni && (!ad || !e)) return bilgi('Ad soyad ve e-posta yazın.');
+      if (!(await onayla(ad + (yeni ? ' (' + e + ') sisteme eklensin ve' : '') + ' writing grader olarak eklensin mi?\n\nÖteki grader\'larla aynı grading görevlerini alır. Ardından "Kâğıtları dağıt"a basın.', 'Ekle', 'Vazgeç'))) return;
+      el.disabled = true; const r = await yIslem('wGraderEkle', yeni ? { ad, e } : { hid }); if (r) { yGrMsg = r.mesaj || ''; yMsg = ''; render(); } }
     if (d.tact === 'degistiKapat') { if (!(await onayla('"Görev listesi değişti" işareti kaldırılsın mı? (Claude dokümanları yeniden ürettiyse)', 'Kaldır', 'Vazgeç'))) return; await yIslem('tlpDegistiKapat', {}); }
     if (d.tact === 'listeIndir') yListeIndir();
     if (d.tact === 'tercihKaydet') { el.disabled = true; const r = await run('apiSinavIslem', ot, 'tercihKaydet', { id: SD.id, rev: SD.rev, tercih: SX.gorev.tercih || {}, yalnizGonullu: !!SX.gorev.yalnizGonullu }); el.disabled = false;
@@ -1385,6 +1407,24 @@ window.addEventListener('beforeunload', e => { if ((sDegisti || dhDegisti) && (t
 
 <script>
 const URL0 = $('#app').dataset.url;
+let jd = null, jdMsg = '';   /* jüri hocası değişikliği paneli: { jid, aday, eski, yeni, ad, e } (MehDer 20.12.2026) */
+function vJuriDegis() {
+  const m = jdMsg ? `<div class="note n-ok" style="margin:8px 0">${esc(jdMsg)} <button class="btn sm ghost" data-act="jdMsgKapat">Tamam</button></div>` : '';
+  if (!jd || !jd.aday) return m; const A = jd.aday; if (A.hata) return `<div class="panel"><p>${esc(A.hata)}</p><button class="btn sm ghost" data-act="jdKapat">Kapat</button></div>`;
+  const r = (n, v, l, ek) => `<label style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:14px;cursor:pointer"><input type="radio" style="width:auto;margin:0;flex:none" name="${n}" value="${esc(v)}" ${jd[n] === v ? 'checked' : ''} data-jd="${n}"> <span>${l}${ek ? ' <span class="small muted">' + esc(ek) + '</span>' : ''}</span></label>`;
+  return `<div class="panel" style="border:2px solid var(--acc,#1565c0)"><div class="row" style="justify-content:space-between;align-items:center"><h3>Jüri hocası değiştir · ${esc(A.ad)} · ${esc(A.gun)}</h3><button class="btn sm ghost" data-act="jdKapat">Kapat</button></div>
+    <div class="row" style="gap:24px;align-items:flex-start;flex-wrap:wrap">
+      <div><b class="small">1. Gelemeyen hoca</b>${A.uyeler.map(u => r('eski', u.id, esc(u.ad))).join('')}</div>
+      <div style="flex:1 1 320px"><b class="small">2. Yerine geçecek hoca</b>
+        <div class="small muted" style="margin-top:4px">Bu bloğun yedekleri</div>${A.yedek.length ? A.yedek.map(y => r('yeni', y.id, '<b>' + esc(y.ad) + '</b>', 'yedek ' + y.saat)).join('') : '<div class="small muted">Boşta yedek yok.</div>'}
+        <details style="margin-top:4px"><summary class="small">Diğer hocalar (bu blokta jüride olmayanlar)</summary><div class="scroll" style="max-height:220px">${A.diger.map(h => r('yeni', h.id, esc(h.ad), h.gorev)).join('')}</div></details>
+        <details style="margin-top:4px" ${jd.yeni === '_yeni' ? 'open' : ''}><summary class="small">Listede olmayan yeni hoca</summary>${r('yeni', '_yeni', 'Yeni hoca ekle')}
+          <div class="row" style="gap:6px;flex-wrap:wrap"><input id="jdAd" style="max-width:220px" placeholder="Ad Soyad" value="${esc(jd.ad || '')}" data-jdt="ad"><input id="jdE" style="max-width:260px" type="email" placeholder="e-posta" value="${esc(jd.e || '')}" data-jdt="e"></div></details></div></div>
+    <p class="small muted">Yeni hoca kendi portal bağlantısıyla girip "Speaking not girişi"nden bu jürinin ekranını açar; jüride girilmiş notlar korunur. Gelemeyen hocanın ekranından jüri kalkar. Sınav Görevleri'nde görev yeni hocaya geçer, yedekliği "kullanıldı" olur. E-posta gitmez.</p>
+    <button class="btn" data-act="jdYap">Değiştir</button></div>${m}`;
+}
+document.addEventListener('change', e => { const x = e.target.closest('[data-jd]'); if (x && jd) jd[x.dataset.jd] = x.value; });
+document.addEventListener('input', e => { const x = e.target.closest('[data-jdt]'); if (x && jd) { jd[x.dataset.jdt] = x.value; if (jd.yeni !== '_yeni') jd.yeni = '_yeni'; } });
 let dzSec = null;   /* düzey tablosunda açık hücre: 'satır|sütun' */
 let ot = store.sget('yon'), V = null, tab = 'canli', mesaj = '', gmesaj = '', dsv = '', tik = 0, sonAcik = null, bekleyenCizim = false;
 function acikSay() { return V && V.msj ? V.msj.filter(m => m.durum === 'acik').length : 0; }
@@ -1412,7 +1452,7 @@ function vYonKul() {
 }
 function vCanli() {
   const head = `<tr><th>Jüri</th>${V.slotlar.map((s, i) => `<th>${s}${i === V.slotlar.length - 1 ? ' y' : ''}</th>`).join('')}</tr>`;
-  const rows = V.tablo.map(j => `<tr><td><b>${esc(j.ad)}</b><br><span class="muted">${esc(j.room)} · ${j.hocalar.map(esc).join(', ')}</span>${j.kapali ? `<br><span class="pill p-mut">${j.kapali}'den itibaren kapandı</span>` : ''}${j.bitti ? `<br><span class="pill p-ok">Jüri sınavı bitirdi (${j.bitti})</span>` : ''}</td>${j.hucre.map(h => `<td>${h.cips.length ? h.cips.map(c => `<span class="chip ${c.c}" title="${esc(c.ad)}">${esc(c.t)}</span>`).join('') : (h.kapali ? '<span class="chip cl">kapalı</span>' : '')}</td>`).join('')}</tr>`).join('');
+  const rows = V.tablo.map(j => `<tr><td><b>${esc(j.ad)}</b><br><span class="muted">${esc(j.room)} · ${j.hocalar.map(esc).join(', ')} <button class="btn sm ghost" style="padding:1px 6px;font-size:11px;min-height:0" data-act="jdAc" data-jid="${esc(j.jid || '')}" title="Gelemeyen jüri hocasının yerine yedek ya da başka bir hoca">değiştir</button></span>${j.kapali ? `<br><span class="pill p-mut">${j.kapali}'den itibaren kapandı</span>` : ''}${j.bitti ? `<br><span class="pill p-ok">Jüri sınavı bitirdi (${j.bitti})</span>` : ''}</td>${j.hucre.map(h => `<td>${h.cips.length ? h.cips.map(c => `<span class="chip ${c.c}" title="${esc(c.ad)}">${esc(c.t)}</span>`).join('') : (h.kapali ? '<span class="chip cl">kapalı</span>' : '')}</td>`).join('')}</tr>`).join('');
   const L = (t, a) => `<div><h3>${t} (${a.length})</h3>${a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="small muted">Yok.</p>'}</div>`;
   const DS = V.deneme ? `<div class="panel row" style="align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:42px;font-weight:700;letter-spacing:1px">DENEME SAATİ ${esc(V.deneme.saat)}</div>
       <span class="pill p-acc">Gün ${V.deneme.gun} · hız ×${V.deneme.hiz == null ? 1 : V.deneme.hiz}</span>
@@ -1431,7 +1471,7 @@ function vCanli() {
     return `<div class="panel"><h3>Öğrenci durumu (düzey bazında) · rakama tıklayınca liste açılır</h3><div class="scroll"><table class="dztab">${th}${tr}</table></div>${liste}</div>`; })()
     : `<div class="stats">${V.sayilar.map(([l, n]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
   return `<div class="stack">${DS}${DT}
-    <div class="panel"><h3>Jüri ve slot tablosu · ${esc(V.gun)} · ${esc(V.saat)}</h3><div class="scroll"><table class="board">${head}${rows}</table></div>
+    <div class="panel"><h3>Jüri ve slot tablosu · ${esc(V.gun)} · ${esc(V.saat)}</h3>${vJuriDegis()}<div class="scroll"><table class="board">${head}${rows}</table></div>
     <p class="small muted" style="margin-top:6px">Mavi: sınavda/sırada · yeşil: SINAV BİTTİ · kırmızı: gelmedi · kesikli: aktarıldı ya da jüri kapandı.</p></div>
     <div class="panel lists">${L('Eş bekleyen', V.bekleyen)}${L('Aktarılan', V.aktarilan)}${L('Geç kalan – bekliyor (en az geç kalan üstte)', V.gec)}${L('Geç kaldı – sınava alınamadı', V.alinamadi)}</div>
     ${(V.unutulan || []).length ? `<div class="panel" style="border:2px solid var(--bad,#c62828)"><h3>Unutulan işlemler</h3><ul>${V.unutulan.map(u => `<li><b>${esc(u.ad)}</b> – ${esc(u.neden)}<div class="row" style="margin:4px 0 8px"><button class="btn sm" data-act="hatirlat" data-jid="${esc(u.jid)}" data-neden="${esc(u.neden)}">Jüriye hatırlat</button>${u.h.map(h => `<button class="btn sm ghost" data-act="yerine" data-id="${esc(h.id)}">${esc(h.ad)} yerine işlem</button>`).join('')}</div></li>`).join('')}</ul></div>` : ''}
@@ -1615,6 +1655,14 @@ document.addEventListener('click', async e => {
     if (d.act === 'yonSifirla') { if (confirm('Bu yöneticinin şifresi sıfırlansın mı? İlk girişte ortak yönetim şifresiyle yeni şifre belirleyecek.')) { const r = await run('apiYonetimIslem', ot, 'yonSifirla', { e: d.e }); mesaj = r.mesaj || ''; if (r.v) V = r.v; } }
     if (d.act === 'ortakSifre') { const r = await run('apiYonetimIslem', ot, 'ortakSifre', { eski: $('#os0').value, p1: $('#os1').value, p2: $('#os2').value }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
     if (d.act === 'kendiSifre') { const r = await run('apiYonetimIslem', ot, 'kendiSifre', { eski: $('#ks0').value, p1: $('#ks1').value, p2: $('#ks2').value }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
+    if (d.act === 'jdAc') { const r = await run('apiYonetimIslem', ot, 'juriAday', { jid: d.jid }); if (r.err) { mesaj = r.err; } else { jd = { jid: d.jid, aday: r.aday, eski: '', yeni: '', ad: '', e: '' }; mesaj = ''; } }
+    if (d.act === 'jdKapat') { jd = null; }
+    if (d.act === 'jdYap' && jd) { const A = jd.aday, eu = (A.uyeler.find(u => u.id === jd.eski) || {}).ad, yn = jd.yeni === '_yeni' ? (jd.ad || '').trim() : ((A.yedek.find(y => y.id === jd.yeni) || A.diger.find(h => h.id === jd.yeni) || {}).ad);
+      if (!eu) { await bilgi('Gelemeyen hocayı seçin.'); } else if (!yn || (jd.yeni === '_yeni' && !(jd.e || '').trim())) { await bilgi('Yerine geçecek hocayı seçin (yeni hoca için ad soyad ve e-posta).'); }
+      else if (await onayla(A.ad + ': ' + eu + ' yerine ' + yn + (jd.yeni === '_yeni' ? ' (' + jd.e.trim() + ', sisteme eklenecek)' : '') + ' jüriye geçsin mi?', 'Değiştir', 'Vazgeç')) {
+        const r = await run('apiYonetimIslem', ot, 'juriHoca', jd.yeni === '_yeni' ? { jid: jd.jid, eski: jd.eski, ad: jd.ad.trim(), e: jd.e.trim() } : { jid: jd.jid, eski: jd.eski, yeni: jd.yeni });
+        jdMsg = r.err || r.mesaj || ''; if (r.v) V = r.v; if (!r.hata && !r.err) jd = null; } }
+    if (d.act === 'jdMsgKapat') { jdMsg = ''; }
     if (d.act === 'hiz') { const r = await run('apiYonetimIslem', ot, 'saat', { hiz: Number(d.v) }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
     if (d.act === 'saatAyarla') { const s = ($('#dsaat') || {}).value || ''; if (/^\d{1,2}:\d{2}$/.test(s)) { const r = await run('apiYonetimIslem', ot, 'saat', { saat: s }); mesaj = r.mesaj || ''; if (r.v) V = r.v; } }
     if (d.act === 'gun') { const r = await run('apiYonetimIslem', ot, 'gun', { gun: Number(d.v) }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
