@@ -1658,8 +1658,8 @@ document.addEventListener('click', async e => {
     if (d.act === 'jdAc') { const r = await run('apiYonetimIslem', ot, 'juriAday', { jid: d.jid }); if (r.err) { mesaj = r.err; } else { jd = { jid: d.jid, aday: r.aday, eski: '', yeni: '', ad: '', e: '' }; mesaj = ''; } }
     if (d.act === 'jdKapat') { jd = null; }
     if (d.act === 'jdYap' && jd) { const A = jd.aday, eu = (A.uyeler.find(u => u.id === jd.eski) || {}).ad, yn = jd.yeni === '_yeni' ? (jd.ad || '').trim() : ((A.yedek.find(y => y.id === jd.yeni) || A.diger.find(h => h.id === jd.yeni) || {}).ad);
-      if (!eu) { alert('Gelemeyen hocayı seçin.'); } else if (!yn || (jd.yeni === '_yeni' && !(jd.e || '').trim())) { alert('Yerine geçecek hocayı seçin (yeni hoca için ad soyad ve e-posta).'); }
-      else if (confirm(A.ad + ': ' + eu + ' yerine ' + yn + (jd.yeni === '_yeni' ? ' (' + jd.e.trim() + ', sisteme eklenecek)' : '') + ' jüriye geçsin mi?')) {
+      if (!eu) { await bilgi('Gelemeyen hocayı seçin.'); } else if (!yn || (jd.yeni === '_yeni' && !(jd.e || '').trim())) { await bilgi('Yerine geçecek hocayı seçin (yeni hoca için ad soyad ve e-posta).'); }
+      else if (await onayla(A.ad + ': ' + eu + ' yerine ' + yn + (jd.yeni === '_yeni' ? ' (' + jd.e.trim() + ', sisteme eklenecek)' : '') + ' jüriye geçsin mi?', 'Değiştir', 'Vazgeç')) {
         const r = await run('apiYonetimIslem', ot, 'juriHoca', jd.yeni === '_yeni' ? { jid: jd.jid, eski: jd.eski, ad: jd.ad.trim(), e: jd.e.trim() } : { jid: jd.jid, eski: jd.eski, yeni: jd.yeni });
         jdMsg = r.err || r.mesaj || ''; if (r.v) V = r.v; if (!r.hata && !r.err) jd = null; } }
     if (d.act === 'jdMsgKapat') { jdMsg = ''; }
