@@ -831,6 +831,9 @@ async function yenile() {
   if (oturum) {
     try { const r = await run('apiOgrenciDurum', oturum.no, oturum.anahtar); if (r.err) { store.del('ogr'); oturum = null; } else { sonG = r.g; if (r.g && r.g.sy) SY = true; } $('#hata').hidden = true; } catch (e) { hataGoster(e); }
   }
+  /* Yük azaltma (MehDer, 27.12.2026 10:26): sınavı biten ya da alınamayan öğrencide yoklama durur; sayfa yenilenirse yeniden başlar. */
+  const kd = sonG && sonG.kod;
+  if (timer && (kd === 'bitti' || kd === 'kagitBitti' || kd === 'alinamadi' || (kd === 'sabit' && sonG.durum === 'bitti'))) { clearInterval(timer); timer = null; }
   if (!editing() && !basili && !dilEkrani) render();
 }
 document.addEventListener('submit', async e => {
@@ -897,6 +900,6 @@ document.addEventListener('click', async e => {
   if (a === 'ymsjOnay') { b.disabled = true; try { const r = await run('apiOgrOnay', oturum.no, oturum.anahtar, b.dataset.id); if (r.g) sonG = r.g; } catch (err) { hataGoster(err); } return render(); }
   if (a === 'erken') { b.disabled = true; try { const r = await run('apiErken', oturum.no, oturum.anahtar); if (r.g) sonG = r.g; } catch (err) { hataGoster(err); } render(); }
 });
-render(); yenile(); timer = setInterval(yenile, 12000);
+render(); yenile(); timer = setInterval(yenile, 30000);
 </script>
 </body></html>
