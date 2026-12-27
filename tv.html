@@ -367,7 +367,8 @@ function ciz(v) {
   const sb = (v.tablolar || []).some(b => b.sabit) || !!v.duzeyMetni;
   $('.wrap').classList.toggle('genis', sb); $('#app').classList.toggle('sabit', sb); $('#saat').hidden = !sb;
   $('#kod').textContent = v.kod; $('#simdi').textContent = (v.denemeSaat ? 'DENEME SAATİ ' + v.denemeSaat + ' · ' : '') + (v.gun ? v.gun + ' · ' : '') + (v.duzeyMetni ? v.duzeyMetni + ' · ' : '') + v.simdi;
-  $('#tablolar').innerHTML = (v.tablolar || []).map(tablo).join('');
+  /* MehDer 27.12.2026: yalnız şu anki oturum; sonraki oturum (ikinci) gösterilmez. Hiç birinci yoksa ilki gösterilir. */
+  const tl = (v.tablolar || []).filter(b => !b.ikinci); $('#tablolar').innerHTML = (tl.length ? tl : (v.tablolar || []).slice(0, 1)).map(tablo).join('');
   ilkCizim = false;
   sigdir();
   /* GitHub Pages'te açılan TV, QR'ı kendi klasöründeki öğrenci sayfasına verir (script.google.com çok hesaplı telefonlarda açılmıyor – 6.11.2026 okul denemesi) */
