@@ -204,6 +204,7 @@ textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tt td.no{font-family:var(--f-mono);color:var(--muted)} .tt td.ad{font-weight:700}
 .tt td.bk{color:var(--muted);font-size:20px;font-style:italic}
 .tt.kucuk{font-size:26px}
+.tt.tq{table-layout:fixed} .tt.tq td{overflow:hidden;text-overflow:ellipsis}
 /* Alternatif 5 – sabit plan: her satır bir çift, düzeyler yan yana, dijital saat (MehDer 9.11.2026) */
 .wrap.genis{max-width:1900px!important;padding-left:16px;padding-right:16px}
 .tv.sabit{grid-template-columns:400px minmax(0,1fr)}
@@ -408,7 +409,9 @@ function tablo(b) {
   if (b.sabit) return tabloSabit(b);
   const n = b.satir.length, parca = n > 20 ? Math.ceil(n / 2) : n || 1, gruplar = [];
   for (let i = 0; i < n; i += parca) gruplar.push(b.satir.slice(i, i + parca));
-  const tbl = rows => `<table class="tt${n > 12 ? ' kucuk' : ''}"><thead><tr><th>No</th><th>Ad Soyad</th><th>Eşi</th><th>Jüri</th><th>Derslik</th></tr></thead><tbody>${rows.map(r => `<tr><td class="no">…${esc(r.no)}</td><td class="ad">${esc(r.ad)}</td>${r.es ? `<td>${esc(r.es)}</td>` : bk}${r.juri ? `<td><b>${esc(r.juri)}</b></td>` : bk}${r.derslik ? `<td><b>${esc(r.derslik)}</b></td>` : bk}</tr>`).join('')}</tbody></table>`;
+  /* MehDer 27.12.2026: "Eşi" sütunu kaldırıldı; sabit sütun genişliği, taşan ad kısaltılır (yazılar birbirine girmesin) */
+  const jk = x => String(x || '').replace(/^.*Jüri\s*/, 'Jüri ');
+  const tbl = rows => `<table class="tt tq${n > 12 ? ' kucuk' : ''}"><colgroup><col style="width:17%"><col style="width:45%"><col style="width:22%"><col style="width:16%"></colgroup><thead><tr><th>No</th><th>Ad Soyad</th><th>Jüri</th><th>Derslik</th></tr></thead><tbody>${rows.map(r => `<tr><td class="no">…${esc(r.no)}</td><td class="ad">${esc(r.ad)}</td>${r.juri ? `<td><b>${esc(jk(r.juri))}</b></td>` : bk}${r.derslik ? `<td><b>${esc(r.derslik)}</b></td>` : bk}</tr>`).join('')}</tbody></table>`;
   return `<div class="ot${b.acik ? ' acik' : ''}${b.ikinci ? ' ikinci' : ''}"><div class="oh"><b>Oturum ${esc(b.saat)}</b><span class="ob">${esc(b.bilgi)}</span></div><div class="oe" lang="en">Session ${esc(b.saat)} · ${esc(b.en)}</div>`
     + (n ? `<div class="tgrid" style="grid-template-columns:repeat(${gruplar.length},minmax(0,1fr))">${gruplar.map(tbl).join('')}</div>` : '<p class="muted">Henüz QR okutan öğrenci yok.</p>') + '</div>';
 }
