@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Speaking Sınavı</title><script>window.API_ADRESI = "https://script.google.com/macros/s/AKfycbyEIdRRXogYOaSKH_hL3muLspZLMgvAZrHAwg3OYcc803swJE2TZ2E_WwdbZ8y9OcKG/exec";</script><meta charset="utf-8">
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Speaking Sınavı</title><script>window.API_ADRESI = "https://script.google.com/macros/s/AKfycbzl-LtjXl7Xjalv7QwmGeJIG0kb6c0bxoK5ETVqNhhmA4xRgTQHwoJlV6oyxxOn1bTh/exec";</script><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <style>
 [hidden]{display:none!important}  /* gizli öğeler (ör. TV duyurusu) display kurallarına rağmen görünmesin – 6.11.2026 */
@@ -833,7 +833,7 @@ async function yenile() {
   }
   /* Yük azaltma (MehDer, 27.12.2026 10:26): sınavı biten ya da alınamayan öğrencide yoklama durur; sayfa yenilenirse yeniden başlar. */
   const kd = sonG && sonG.kod;
-  if (timer && (kd === 'bitti' || kd === 'kagitBitti' || kd === 'alinamadi' || (kd === 'sabit' && sonG.durum === 'bitti'))) { clearInterval(timer); timer = null; }
+  if ((kd === 'bitti' || kd === 'kagitBitti' || kd === 'alinamadi' || (kd === 'sabit' && sonG.durum === 'bitti'))) { if (timer) clearInterval(timer); timer = false; }
   if (!editing() && !basili && !dilEkrani) render();
 }
 document.addEventListener('submit', async e => {
@@ -900,6 +900,7 @@ document.addEventListener('click', async e => {
   if (a === 'ymsjOnay') { b.disabled = true; try { const r = await run('apiOgrOnay', oturum.no, oturum.anahtar, b.dataset.id); if (r.g) sonG = r.g; } catch (err) { hataGoster(err); } return render(); }
   if (a === 'erken') { b.disabled = true; try { const r = await run('apiErken', oturum.no, oturum.anahtar); if (r.g) sonG = r.g; } catch (err) { hataGoster(err); } render(); }
 });
-render(); yenile(); timer = setInterval(yenile, 30000);
+render(); yenile(); /* yük azaltma (MehDer 27.12.2026): 45 sn, telefonlar aynı anda yoklamasın diye rastgele başlangıç */
+setTimeout(() => { if (timer !== false) timer = setInterval(yenile, 45000); }, Math.random() * 20000);
 </script>
 </body></html>
