@@ -1045,7 +1045,7 @@ function vWSayilar() {
   if (!wSay) return '';
   const S = wSay.sinavlar, H = wSay.hocalar;
   return `<div class="panel stack" style="gap:8px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>Yıl boyu writing kâğıt sayıları (${H.length} hoca)</b><div class="row" style="gap:6px"><button class="btn sm ghost" data-wact="sayExcel">Excel indir</button><button class="btn sm ghost" data-wact="sayKapat">Kapat</button></div></div>
-    <p class="small muted" style="margin:0">Bütün sınavlarda hocalara atanan writing kâğıtları (grader-1, grader-2, 3. grader). Az okuyan önce 3. grader olur. Görevi başkasına geçen atamalar sayılmaz.</p>
+    <p class="small muted" style="margin:0">Bütün sınavlarda hocalara atanan writing kâğıtları (grader-1, grader-2, 3. grader). Az okuyan önce 3. grader olur. Görevi başkasına geçen atamalar sayılmaz.${(wSay.haric || []).length ? ` Ücretli sınavlar sayılmaz: ${sE(wSay.haric.join(', '))}.` : ''}</p>
     <div class="scroll" style="max-height:420px"><table class="tt"><thead><tr><th>Hoca</th><th>Toplam</th><th>Grader-1</th><th>Grader-2</th><th>3. grader</th><th>Puanlanan</th>${S.map(x => `<th>${sE(x.ad)}</th>`).join('')}</tr></thead><tbody>
     ${H.map(h => `<tr><td>${sE(h.ad)}</td><td><b>${h.top}</b></td><td>${h.r[1]}</td><td>${h.r[2]}</td><td>${h.r[3]}</td><td>${h.puan}</td>${S.map(x => { const v = h.s[x.id]; return `<td>${v ? v[1] + v[2] + v[3] : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
