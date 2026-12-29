@@ -204,7 +204,8 @@ textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tt td.no{font-family:var(--f-mono);color:var(--muted)} .tt td.ad{font-weight:700}
 .tt td.bk{color:var(--muted);font-size:20px;font-style:italic}
 .tt.kucuk{font-size:26px}
-.tt.tq{table-layout:fixed} .tt.tq td{overflow:hidden;text-overflow:ellipsis}
+.tt.tq{table-layout:fixed} .tt.tq td{overflow:hidden;text-overflow:ellipsis;font-size:inherit}
+.tt.tq td.tvg div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tt.tq td.tvg .pno{font-family:var(--f-mono);color:var(--muted);font-weight:400;margin-right:10px} .tt.tq td.tvg .bk3{color:var(--muted);font-style:italic;font-weight:400;font-size:.75em} .tt.tq tbody tr td{vertical-align:middle} .tt.tq td.bk{font-size:20px} .tt.tq.iki{font-size:24px}
 /* Alternatif 5 – sabit plan: her satır bir çift, düzeyler yan yana, dijital saat (MehDer 9.11.2026) */
 .wrap.genis{max-width:1900px!important;padding-left:16px;padding-right:16px}
 .tv.sabit{grid-template-columns:400px minmax(0,1fr)}
@@ -230,15 +231,61 @@ textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes nefesA{0%,55%{color:var(--ink);opacity:1}78%{color:#8f8f8f;opacity:.75}100%{color:var(--ink);opacity:1}}
 .nefes{animation:nefesA 2.4s ease-in-out infinite} .nefes5{animation:nefesA 2.4s ease-in-out 2}
 .tvduyuru #duyuruTr{font-size:36px!important}
+
+/* ===== TV v3 (MehDer 29.12.2026): iki düzey → QR ortada, düzeyler solda ve sağda; tek düzey → QR solda ===== */
+.tv3{display:grid;gap:10px 18px;align-items:start}
+.tv3.tek{grid-template-columns:370px minmax(0,1fr);grid-template-areas:"duy duy" "ust ust" "qr sag"} .tv3.tek #solT{display:none}
+.tv3.iki{grid-template-columns:minmax(0,1fr) 370px minmax(0,1fr);grid-template-areas:"duy duy duy" "ust ust ust" "sol qr sag"}
+.tv3 .ustsatir{grid-area:ust;display:flex;gap:18px;align-items:stretch} .tv3 .tvust{flex:1;min-width:0} .tv3 #solT{grid-area:sol} .tv3 #sagT{grid-area:sag} .tv3 .qrbox{grid-area:qr;gap:8px;padding:16px 14px}
+.tvust{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 18px;text-align:center}
+#oturumBas{display:block} #oturumBas .obs{display:flex;align-items:baseline;justify-content:center;gap:16px;flex-wrap:wrap} #oturumBas .ob1{font-size:40px;font-weight:800;line-height:1.1;color:#1b2f6b} #oturumBas .ob2{font-size:29px;line-height:1.2;font-weight:700;color:var(--accent)} #oturumBas.acik .ob2{color:var(--ok)} #oturumBas .oe{font-size:19px;color:var(--muted)}
+.tv3 #simdi{font-size:18px!important;font-weight:600;display:inline}
+.ustic{display:flex;align-items:center;gap:20px} .ustmetin{flex:1;min-width:0;text-align:center}
+.tv3 #saat{width:370px;box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;font-size:72px;padding:4px 10px;margin:0;color:#c62828;background:var(--surface);border:3px solid #c62828;border-radius:14px}
+.qbas{font-size:25px;font-weight:800;line-height:1.1} .qen{font-size:16px;color:var(--muted);margin-top:-4px}
+.tv3 #qr{padding:10px} .tv3 #qr img,.tv3 #qr canvas{width:280px;height:280px}
+.tvpage .tv3 .code{font-size:50px} .tv3 .bar{width:200px}
+.qnot{font-size:15px;color:var(--muted);line-height:1.4}
+.sonraki{width:100%;border-top:2px solid var(--line);padding-top:8px;text-align:left}
+.sbas{font-size:17px;font-weight:800;color:var(--accent)} .sbas span{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+.sliste{overflow:hidden;margin-top:4px} .sliste div{font-size:20px;font-weight:700;padding:3px 2px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.sliste .pno,.t3 .pno{font-family:var(--f-mono);color:var(--muted);font-weight:400;font-size:.8em;margin-right:10px;display:inline;width:auto}
+.dzb3{text-align:center;font-size:26px;font-weight:800;background:var(--accent-soft,#e3f1f3);border-radius:8px;padding:4px 12px;margin:0 0 4px} .dzb3 span{font-weight:500;font-size:16px;color:var(--muted)}
+.tvT .tgrid{display:grid;gap:22px;align-items:start}
+table.t3{border-collapse:collapse;font-size:25px;width:auto}
+.t3 th{font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:4px 10px 4px 0;border-bottom:2px solid var(--line)} .t3 th.j,.t3 th.d{padding-left:34px}
+.dz3{width:max-content;max-width:100%;margin:0 auto} .tvT .tgrid{justify-content:center} .tvT .tgrid.cift{gap:0;align-items:stretch} .tvT .tgrid.cift>.tsut:first-child{padding-right:26px} .tvT .tgrid.cift>.tsut+.tsut{border-left:4px solid #8a9aa3;padding-left:26px}
+.t3 td{font-size:inherit;padding:1px 14px 1px 0;line-height:1.25;border:0;white-space:nowrap;vertical-align:middle}
+.t3 tbody{border-top:3px solid #8a9aa3} .t3 thead+tbody{border-top:0}
+.t3 tbody tr:first-child td{padding-top:5px} .t3 tbody tr:last-child td{padding-bottom:5px}
+.t3 td.a,.t3 td.s{font-weight:700} .t3 td.j,.t3 td.d{font-weight:700;padding-left:34px}
+.t3 td.bk{color:var(--muted);font-style:italic;font-size:21px;font-weight:400;padding-left:34px;text-align:center} .t3 .eb td{font-size:20px;color:var(--muted);font-style:italic;font-weight:400;padding-top:0} .t3 .eb td.ebm{padding-left:28px}
+
+/* Üst satır v4 (MehDer 30.12.2026): saat | 1. kutu (şu an) | 2. kutu (sıradaki oturum) | 3. kutu (bilgi) */
+.tv3{grid-template-rows:auto} .duyseridi{grid-area:duy;margin:0}
+.ukutu{background:var(--surface);border:3px solid #1b2f6b;border-radius:14px;padding:6px 18px;display:flex;flex-direction:column;justify-content:center;text-align:center;flex:none}
+.ukutu.k1{font-size:27px;font-weight:800;line-height:1.15;color:#1b2f6b} .ukutu.k1 span{display:block}
+.ukutu.k2{font-size:44px;font-weight:800;color:#1b2f6b;white-space:nowrap;line-height:1.1}
+.ukutu.k3{flex:1;min-width:0;border-color:var(--ok,#1e7a46)} .ukutu.k3 .tr{font-size:31px;font-weight:800;line-height:1.15;color:var(--ok,#1e7a46)} .ukutu.k3.kapali .tr{color:var(--accent)} .ukutu.k3.kapali{border-color:var(--accent)} .ukutu.k3 .en{font-size:19px;color:var(--muted);margin-top:4px;opacity:1}
+.ukutu.k3 .molab{margin:6px 0 0;font-size:20px}
+.ukutu:empty{display:none}
+
+.sliste.akar{position:relative;overflow:hidden} .sliste .akis{will-change:transform}
+@keyframes akisYukari{from{transform:translateY(0)}to{transform:translateY(var(--tur))}}
+@keyframes akisAsagi{from{transform:translateY(var(--tur))}to{transform:translateY(0)}}
 </style></head>
 <body class="tvpage">
 <div class="wrap" lang="tr" style="max-width:1600px;padding-top:20px">
   <div class="note n-bad" id="hata" hidden></div>
-  <main id="app" class="tv">
-    <div class="panel qrbox"><div id="saat" hidden>--:--:--</div><h2>İngilizce Konuşma Sınavı</h2><p class="muted">QR kodunu okut, açılan sayfaya öğrenci numaranı yaz. QR açılmazsa aşağıdaki kodu kullan.</p><p class="muted en" lang="en">Scan the QR code and enter your student number. If it does not open, use the code below.</p>
+  <main id="app" class="tv3 tek">
+    <div class="res r-hl tvduyuru duyseridi" id="duyuru" hidden><div id="duyuruTr"></div><div class="en" id="duyuruEn" lang="en"></div></div>
+    <div class="ustsatir"><div id="saat">--:--:--</div><div class="ukutu k1" id="kutu1"></div><div class="ukutu k2" id="kutu2"></div><div class="ukutu k3" id="kutu3"></div></div>
+    <div id="solT" class="tvT"></div>
+    <div class="panel qrbox"><div class="qbas">Konuşma Sınavı İçin<br>QR Okut</div><div class="qen" lang="en">Scan the code</div>
       <div id="qr"></div><div class="code" id="kod">----</div><div class="bar"><i id="bar" style="width:100%"></i></div>
-      <p class="small muted">Kod 60 saniyede bir değişir. Telefonunda sorun yaşayan öğrenciler kantin tarafındaki kayıt masasına başvursun.</p></div>
-    <div class="stack"><div class="res r-hl tvduyuru" id="duyuru" hidden><div id="duyuruTr"></div><div class="en" id="duyuruEn" lang="en"></div></div><div class="note n-acc" id="simdi">—</div><div id="tablolar"></div></div>
+      <div class="qnot">Kod 60 saniyede bir değişir.<br>Sorun yaşıyorsanız kayıt masasına gidin.</div>
+      <div id="sonraki" class="sonraki" hidden><div class="sbas" id="sonrakiBas"></div><div class="sliste" id="sonrakiListe"></div></div></div>
+    <div id="sagT" class="tvT"></div>
   </main>
 </div>
 <script>
@@ -364,19 +411,72 @@ function notBlok(v, g, no, butonAd) {
 
 <script>
 let qr = null, sonUrl = '', bitis = 0;
+/* Ad maskesi (MehDer 29.12.2026): her kelimenin ilk 3 harfi + tek yıldız; son kelime soyad (ayrı sütun). */
+function mask3(ad) { const w = String(ad || '').replace(/\*/g, '').toLocaleUpperCase('tr-TR').split(/\s+/).filter(String).map(x => x.slice(0, 3) + '*'); return { a: w.slice(0, -1).join(' ') || '', s: w[w.length - 1] || '' }; }
 function ciz(v) {
-  const sb = (v.tablolar || []).some(b => b.sabit) || !!v.duzeyMetni;
-  $('.wrap').classList.toggle('genis', sb); $('#app').classList.toggle('sabit', sb); $('#saat').hidden = !sb;
-  $('#kod').textContent = v.kod; $('#simdi').textContent = (v.denemeSaat ? 'DENEME SAATİ ' + v.denemeSaat + ' · ' : '') + (v.gun ? v.gun + ' · ' : '') + (v.duzeyMetni ? v.duzeyMetni + ' · ' : '') + v.simdi;
-  /* MehDer 27.12.2026: yalnız şu anki oturum; sonraki oturum (ikinci) gösterilmez. Hiç birinci yoksa ilki gösterilir. */
-  const tl = (v.tablolar || []).filter(b => !b.ikinci); $('#tablolar').innerHTML = (tl.length ? tl : (v.tablolar || []).slice(0, 1)).map(tablo).join('');
+  $('.wrap').classList.add('genis');
+  $('#kod').textContent = v.kod;
+  const T = v.tablolar || [], b0 = T.filter(b => !b.ikinci)[0] || T[0], b1 = T.filter(b => b.ikinci)[0];
+  /* 1. kutu: şu an (iki satır); 2. kutu: sıradaki oturum; 3. kutu: jüri/derslik bilgisi (TR büyük, EN küçük) */
+  const k1 = v.kutu1 || [];
+  $('#kutu1').innerHTML = (v.denemeSaat ? `<span style="font-size:15px;color:#c62828">DENEME SAATİ ${esc(v.denemeSaat)}</span>` : '') + k1.map(x => `<span>${esc(x)}</span>`).join('');
+  $('#kutu2').innerHTML = v.sirada ? `Sıradaki Oturum: ${esc(v.sirada)}` : '';
+  const k3 = $('#kutu3'); k3.classList.toggle('kapali', !(b0 && b0.acik));
+  k3.innerHTML = b0 ? `<div class="tr">${esc(b0.bilgi)}</div><div class="en" lang="en">${esc(b0.en)}</div>` + (b0.mola ? `<div class="molab nefes">${esc(b0.mola)}<div class="en" lang="en">${esc(b0.molaEn)}</div></div>` : '') : '';
+  let L = [], R = [];
+  if (b0 && b0.sabit) { R = [tabloSabit(b0)]; }
+  else if (b0) {
+    const lv = (v.duzeyler && v.duzeyler.length ? v.duzeyler : [...new Set((b0.satir || []).map(r => r.lv).filter(Boolean))]);
+    if (lv.length >= 2) { L = [duzeyTablo(b0, lv[0], 1)]; R = [duzeyTablo(b0, lv[1], 1)]; }
+    else R = [duzeyTablo(b0, lv[0] || '', 2)];
+  }
+  $('#app').classList.toggle('iki', L.length > 0); $('#app').classList.toggle('tek', !L.length);
+  $('#solT').innerHTML = L.join(''); $('#sagT').innerHTML = R.join('');
+  /* sonraki oturumda QR okutanlar (QR'ın altında) */
+  const sn = b1 && !b1.sabit && (b1.satir || []).length; $('#sonraki').hidden = !sn;
+  if (sn) { $('#sonrakiBas').innerHTML = `${esc(b1.saat)} oturumu · QR okutan ${b1.satir.length} öğrenci<span lang="en">Session ${esc(b1.saat)} · ${b1.satir.length} students checked in</span>`;
+    sonrakiCiz(b1.satir); }
   ilkCizim = false;
   sigdir();
-  /* GitHub Pages'te açılan TV, QR'ı kendi klasöründeki öğrenci sayfasına verir (script.google.com çok hesaplı telefonlarda açılmıyor – 6.11.2026 okul denemesi) */
   const qUrl = /\.github\.io$/.test(location.hostname) && v.kod ? location.href.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + '?v=ogrenci&c=' + v.kod : v.url;
-  if (qUrl !== sonUrl && typeof QRCode === 'function') { sonUrl = qUrl; $('#qr').innerHTML = ''; qr = new QRCode($('#qr'), { text: qUrl, width: 340, height: 340, correctLevel: QRCode.CorrectLevel.M }); }
+  if (qUrl !== sonUrl && typeof QRCode === 'function') { sonUrl = qUrl; $('#qr').innerHTML = ''; qr = new QRCode($('#qr'), { text: qUrl, width: 280, height: 280, correctLevel: QRCode.CorrectLevel.M }); }
   bitis = Date.now() + v.kalan * 1000;
   const d = v.duyuru; $('#duyuru').hidden = !d; if (d) { $('#duyuruTr').textContent = d.metin; $('#duyuruEn').textContent = d.en || ''; }
+}
+/* QR altındaki liste (MehDer 30.12.2026): aynı anda 7 öğrenci; daha çoksa liste sürekli akar.
+   Bir ad pencerede görünmeye başladıktan kaybolana kadar 4 sn geçer. Yön: 'asagi' (yukarıdan aşağı iner) ya da 'yukari' (aşağıdan yukarı çıkar). */
+const LISTE_GORUNEN = 7, LISTE_SURE = Number(new URLSearchParams(location.search).get('sure')) || 6000;
+const AKIS_YON = (new URLSearchParams(location.search).get('akis')) || 'asagi';
+let sonrakiAnahtar = '';
+function sonrakiCiz(L) {
+  const sl = $('#sonrakiListe'), satir = r => { const m = mask3(r.ad); return `<div><span class="pno">…${esc(r.no)}</span>${esc((m.a ? m.a + ' ' : '') + m.s)}</div>`; };
+  const k = AKIS_YON + '|' + L.map(r => r.no).join(','); if (k === sonrakiAnahtar) return; sonrakiAnahtar = k;
+  if (L.length <= LISTE_GORUNEN) { sl.classList.remove('akar'); sl.innerHTML = L.map(satir).join(''); return; }
+  const bir = L.map(satir).join('');
+  sl.classList.add('akar'); sl.innerHTML = `<div class="akis">${bir}${bir}</div>`;
+  const ak = sl.firstChild, h = ak.firstChild.getBoundingClientRect().height || 36;
+  sl.style.height = (h * LISTE_GORUNEN) + 'px';
+  const hiz = h * (LISTE_GORUNEN + 1) / LISTE_SURE;           // px/ms: pencere yüksekliği + bir satır, 4 sn'de geçilir
+  const dongu = Math.round(h * L.length / hiz);              // bir tam tur (liste bir kez geçer)
+  ak.style.setProperty('--tur', -(h * L.length) + 'px');
+  ak.style.animation = `${AKIS_YON === 'asagi' ? 'akisAsagi' : 'akisYukari'} ${dongu}ms linear infinite`;
+  ak.style.animationDelay = -(Date.now() % dongu) + 'ms';   // yeniden çizimde akış baştan başlamasın
+}
+/** Bir düzeyin tablosu: her jüri grubu bir blok (öğrenciler alt alta, jüri ve derslik bir kez); gruplar QR okutma sırasıyla. */
+function duzeyTablo(b, lv, sutun) {
+  const G = [], yer = {};
+  (b.satir || []).filter(r => !lv || !r.lv || r.lv === lv).forEach(r => {
+    if (r.p && yer[r.p] != null) { const g = G[yer[r.p]]; g.m.push(r); g.juri = g.juri || r.juri; g.derslik = g.derslik || r.derslik; return; }
+    if (r.p) yer[r.p] = G.length; G.push({ m: [r], juri: r.juri, derslik: r.derslik, tek: !r.p });
+  });
+  const parca = []; if (sutun > 1 && G.length > 6) { const y = Math.ceil(G.length / 2); parca.push(G.slice(0, y), G.slice(y)); } else parca.push(G);
+  const jk = x => String(x || '').replace(/^.*Jüri\s*/, 'Jüri ');
+  const grup = g => { const n = g.m.length + (g.tek ? 1 : 0); return '<tbody>' + g.m.map((r, i) => { const m = mask3(r.ad);
+      return `<tr><td class="no"><span class="pno">…${esc(r.no)}</span></td><td ${yanip(r.no, 'a')}>${esc(m.a)}</td><td ${yanip(r.no, 's')}>${esc(m.s)}</td>${i ? '' : (g.juri || g.derslik ? `<td class="j" rowspan="${n}">${esc(jk(g.juri))}</td><td class="d" rowspan="${n}">${esc(g.derslik)}</td>` : `<td class="bk" colspan="2" rowspan="${n}">bekleniyor</td>`)}</tr>`; }).join('')
+    + (g.tek ? '<tr class="eb"><td></td><td class="ebm" colspan="2">eşi bekleniyor</td></tr>' : '') + '</tbody>'; };
+  const tbl = P => `<div class="tsut"><table class="t3"><thead><tr><th>No</th><th>Ad</th><th>Soyad</th><th class="j">Jüri</th><th class="d">Derslik</th></tr></thead>${P.map(grup).join('')}</table></div>`;
+  return `<div class="dz3">${lv ? `<div class="dzb3">${esc(lv)} Düzeyi <span>· ${G.length} grup · ${(b.satir || []).filter(r => !lv || r.lv === lv).length} öğrenci</span></div>` : ''}`
+    + (G.length ? `<div class="tgrid${parca.length > 1 ? ' cift' : ''}" style="grid-template-columns:repeat(${parca.length},max-content)">${parca.map(tbl).join('')}</div>` : '<p class="muted">Henüz QR okutan öğrenci yok.</p>') + '</div>';
 }
 const bk = '<td class="bk">bekleniyor</td>';
 function tabloSabitKisa(b) {   // alttaki (sonraki) oturum – MehDer 27.12.2026: gösterilmez, yalnız şu anki oturum
@@ -407,17 +507,31 @@ function yeniMi(no) { const t = Date.now(); if (!(no in gorulen)) gorulen[no] = 
 function nefesBilgi(saat) { const t = Date.now(); if (!(saat in acilisGorulen)) acilisGorulen[saat] = t; return t - acilisGorulen[saat] < 120000; }
 function tablo(b) {
   if (b.sabit) return tabloSabit(b);
-  const n = b.satir.length, parca = n > 20 ? Math.ceil(n / 2) : n || 1, gruplar = [];
-  for (let i = 0; i < n; i += parca) gruplar.push(b.satir.slice(i, i + parca));
-  /* MehDer 27.12.2026: "Eşi" sütunu kaldırıldı; sabit sütun genişliği, taşan ad kısaltılır (yazılar birbirine girmesin) */
+  /* MehDer 29.12.2026: her jüri grubu (çift ya da 3'lü) bir kez görünür; grubun öğrencileri aynı hücrede alt alta.
+     Sunucu satıra grup kimliği (p) vermezse eski düzen: her öğrenci ayrı satır. */
+  const G = [], yer = {};
+  (b.satir || []).forEach(r => {
+    if (r.p && yer[r.p] != null) { const g = G[yer[r.p]]; g.m.push(r); g.juri = g.juri || r.juri; g.derslik = g.derslik || r.derslik; return; }
+    if (r.p) yer[r.p] = G.length;
+    G.push({ m: [r], juri: r.juri, derslik: r.derslik, tek: !r.p && b.grup });
+  });
+  const satirSay = G.reduce((a, g) => a + g.m.length + (g.tek ? 1 : 0), 0);
+  const gruplar = []; if (satirSay > 20) { let say = 0, i = 0; const yarim = Math.ceil(satirSay / 2); gruplar.push([]);
+    G.forEach(g => { const n = g.m.length + (g.tek ? 1 : 0); if (say >= yarim && i === 0) { gruplar.push([]); i = 1; } gruplar[i].push(g); say += n; }); } else gruplar.push(G);
   const jk = x => String(x || '').replace(/^.*Jüri\s*/, 'Jüri ');
-  const tbl = rows => `<table class="tt tq${n > 12 ? ' kucuk' : ''}"><colgroup><col style="width:17%"><col style="width:45%"><col style="width:22%"><col style="width:16%"></colgroup><thead><tr><th>No</th><th>Ad Soyad</th><th>Jüri</th><th>Derslik</th></tr></thead><tbody>${rows.map(r => `<tr><td class="no">…${esc(r.no)}</td><td class="ad">${esc(r.ad)}</td>${r.juri ? `<td><b>${esc(jk(r.juri))}</b></td>` : bk}${r.derslik ? `<td><b>${esc(r.derslik)}</b></td>` : bk}</tr>`).join('')}</tbody></table>`;
+  const ogr = g => g.m.map(r => `<div><span class="pno">…${esc(r.no)}</span>${esc(r.ad)}</div>`).join('') + (g.tek ? '<div class="bk3">eşi bekleniyor</div>' : '');
+  const tbl = L => `<table class="tt tq${satirSay > 12 ? ' kucuk' : ''}${gruplar.length > 1 ? ' iki' : ''}"><colgroup><col style="width:58%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th>Öğrenciler</th><th>Jüri</th><th>Derslik</th></tr></thead>${L.map(g => `<tbody><tr><td class="tvg ad">${ogr(g)}</td>${g.juri || g.derslik ? `<td><b>${esc(jk(g.juri))}</b></td><td><b>${esc(g.derslik)}</b></td>` : '<td class="bk" colspan="2">bekleniyor</td>'}</tr></tbody>`).join('')}</table>`;
   return `<div class="ot${b.acik ? ' acik' : ''}${b.ikinci ? ' ikinci' : ''}"><div class="oh"><b>Oturum ${esc(b.saat)}</b><span class="ob">${esc(b.bilgi)}</span></div><div class="oe" lang="en">Session ${esc(b.saat)} · ${esc(b.en)}</div>`
-    + (n ? `<div class="tgrid" style="grid-template-columns:repeat(${gruplar.length},minmax(0,1fr))">${gruplar.map(tbl).join('')}</div>` : '<p class="muted">Henüz QR okutan öğrenci yok.</p>') + '</div>';
+    + (G.length ? `<div class="tgrid" style="grid-template-columns:repeat(${gruplar.length},minmax(0,1fr))">${gruplar.map(tbl).join('')}</div>` : '<p class="muted">Henüz QR okutan öğrenci yok.</p>') + '</div>';
 }
 /* tablo ekrana sığmazsa küçült (sabit planda kalabalık oturum – MehDer 9.11.2026) */
-function sigdir() { const tb = $('#tablolar'); tb.style.zoom = 1; const ust = tb.getBoundingClientRect().top + window.scrollY, h = tb.scrollHeight, bos = window.innerHeight - ust - 12;
-  if (h > bos && bos > 100) tb.style.zoom = Math.max(0.55, bos / h).toFixed(3); }
+function sigdir() {
+  ['#solT', '#sagT'].forEach(id => { const tb = $(id); if (!tb) return; tb.style.zoom = 1; const ust = tb.getBoundingClientRect().top + window.scrollY, h = tb.scrollHeight, bos = window.innerHeight - ust - 12;
+    if (h > bos && bos > 100) tb.style.zoom = Math.max(0.55, bos / h).toFixed(3);
+    const w = tb.scrollWidth, gw = tb.clientWidth; if (w > gw + 2 && gw > 100) tb.style.zoom = Math.min(Number(tb.style.zoom) || 1, Math.max(0.55, gw / w)).toFixed(3); });
+  /* QR altındaki liste: ekranın altına kadar; sığmayan ad gizlenir (akış sonraki aşamada) */
+  const sl = $('#sonrakiListe'); if (sl && !$('#sonraki').hidden && !sl.classList.contains('akar')) { sl.style.maxHeight = 'none'; const bos = window.innerHeight - sl.getBoundingClientRect().top - 16; sl.style.maxHeight = Math.max(0, bos) + 'px'; let say = 0; [...sl.children].forEach((c, i) => { c.style.visibility = ''; c.style.display = i < 7 ? '' : 'none'; }); [...sl.children].forEach(c => { if (c.style.display === 'none') return; const alt = c.getBoundingClientRect().bottom; if (alt > window.innerHeight - 16) c.style.visibility = 'hidden'; else say++; }); sl.dataset.sigan = say; }
+}
 window.addEventListener('resize', sigdir);
 async function yenile() { try { ciz(await run('apiTV')); $('#hata').hidden = true; } catch (e) { hataGoster(e); } sigdir(); }
 setInterval(() => { const k = Math.max(0, bitis - Date.now()); $('#bar').style.width = (k / 600) + '%'; if (k <= 0) yenile(); }, 500);
