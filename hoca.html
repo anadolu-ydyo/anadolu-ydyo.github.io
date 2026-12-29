@@ -597,7 +597,9 @@ function vJuri(proj) {
       <div class="muted">Şimdi${ps[0] ? ` · ${ps[0].saat} · ${esc(ps[0].set)}` : ''}</div><div class="cur">${nm(ps[0])}</div>
       <div class="muted">Sıradaki${ps[1] ? ` · ${ps[1].saat}` : ''}</div><div style="font-size:22px;font-weight:700">${nm(ps[1])}</div></div>`;
   }
-  const ek = J.ek.map(e => e.tur === 1 ? `<div class="note n-warn">Yeni çiftin gelmesine ${e.kalan} dakikanız kalmıştır.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="ek" data-k="${e.k}">Ek süre istiyorum (Sınavınız bitince SINAV BİTTİ butonuna basabilirsiniz)</button></div></div>`
+  /* Jüri düğmeleri (MehDer 30.12.2026): ortak düğmeler yalnız sorumlu üyede; yönetim (hoca adına) her zaman basabilir */
+  const dg = J.sorumlu !== false || !!V.adm, sAd = esc(J.sorumluAd || '');
+  const ek = !dg ? J.ek.filter(e => e.tur === 0).map(e => `<div class="note n-acc">Ek süre: ${esc(e.bitis)}'e kadar. Bu sürede size yeni çift gönderilmez.</div>`).join('') + (J.ek.some(e => e.tur !== 0) ? `<div class="note n-warn">Ek süre düğmesi jüri üyesi ${sAd} ekranında.</div>` : '') + J.ek.filter(e => e.kapi).map(e => `<div class="note n-hl"><b>Kapı:</b> ${esc(e.kapi)}</div>`).join('') : J.ek.map(e => e.tur === 1 ? `<div class="note n-warn">Yeni çiftin gelmesine ${e.kalan} dakikanız kalmıştır.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="ek" data-k="${e.k}">Ek süre istiyorum (Sınavınız bitince SINAV BİTTİ butonuna basabilirsiniz)</button></div></div>`
     : e.tur === 2 ? `<div class="note n-warn">Ek süre doldu.<div class="row" style="margin-top:8px"><button class="btn sm" data-act="ek" data-k="${e.k}">İkinci kez ek süre istiyorum (Sınavınız bitince SINAV BİTTİ butonuna basabilirsiniz)</button></div></div>`
     : `<div class="note n-acc">Ek süre: ${esc(e.bitis)}'e kadar. Bu sürede size yeni çift gönderilmez.</div>`).join('')
     + J.ek.filter(e => e.kapi).map(e => `<div class="note n-hl"><b>Kapı:</b> ${esc(e.kapi)}</div>`).join('');
@@ -605,28 +607,39 @@ function vJuri(proj) {
   const kart = J.ciftler.map(p => {
     const uy = p.uyeler.map(u => {
       const ghost = u.mv || u.g === 'gelmedi', key = `gm|${p.id}|${u.no}`;
-      const acts = p.bitti || ghost ? '' : `<div class="row"><button class="btn sm ${u.g === 'geldi' ? '' : 'ghost'}" data-act="geldi" data-p="${p.id}" data-no="${u.no}">Geldi</button>
+      const acts = p.bitti || ghost || !dg ? '' : `<div class="row"><button class="btn sm ${u.g === 'geldi' ? '' : 'ghost'}" data-act="geldi" data-p="${p.id}" data-no="${u.no}">Geldi</button>
         ${armed === key ? `<span class="inline-confirm">"Gelmedi" kesin mi? <button class="btn sm bad" data-act="gelmedi" data-p="${p.id}" data-no="${u.no}">Evet</button><button class="btn sm ghost" data-act="vazgec">Vazgeç</button></span>`
           : `<button class="btn sm bad ghost" data-act="arm" data-key="${key}" ${p.cut ? '' : 'disabled'}>Gelmedi</button>`}${p.cut ? '' : `<span class="small muted">"Gelmedi" ${/^\d/.test(p.acilis) ? p.acilis + "'te" : p.acilis} açılır</span>`}</div>`;
       return `<div class="mem ${ghost ? 'ghost' : ''}"><div class="row" style="justify-content:space-between"><div><span class="nm">${esc(u.ad)}</span> <span class="small muted mono">${u.no}</span> <span class="small muted">${esc(u.cls)}</span> ${u.src ? `<span class="pill p-hl">${esc(u.src)}</span>` : ''}</div>
-        <div>${u.g === 'gelmedi' ? '<span class="pill p-bad">Gelmedi</span>' : u.mv ? `<span class="pill p-warn">${esc(u.mv)}</span>` : u.g === 'geldi' ? '<span class="pill p-ok">Geldi</span>' : ''}</div></div>${u.kapi && !p.bitti ? `<div class="note n-hl small" style="margin:6px 0"><b>Kapı:</b> ${esc(u.kapi)}</div>` : ''}${acts}${u.not ? notBlok(u.not, 'S', u.no, 'HESAPLA') : ''}</div>`;
+        <div>${u.g === 'gelmedi' ? '<span class="pill p-bad">Gelmedi</span>' : u.mv ? `<span class="pill p-warn">${esc(u.mv)}</span>` : u.g === 'geldi' ? '<span class="pill p-ok">Geldi</span>' : ''}</div></div>${u.kapi && !p.bitti ? `<div class="note n-hl small" style="margin:6px 0"><b>Kapı:</b> ${esc(u.kapi)}</div>` : ''}${acts}${u.not ? notBlok(u.not, 'S', u.no, 'HESAPLA') : ''}${u.esNot && u.not && u.not.fin == null && !u.not.sub ? '<div class="small" style="color:var(--ok);font-weight:700">Eşiniz notunu kaydetti ✓</div>' : ''}</div>`;
     }).join('');
     if (p.isaretUyari) uyar('isaret|' + p.id);
     const uyariK = p.isaretUyari ? `<div class="note n-bad"><b>Oturum saati geçti: "Geldi" ya da "Gelmedi" işaretlemediğiniz öğrenci var.</b> Öğrenci geldiyse "Geldi"ye, gelmediyse "Gelmedi"ye basın.</div>` : '';
     const otoK = p.otoSaat ? `<div class="note n-acc small">Notlar kesinleşti. SINAV BİTTİ'ye basmazsanız sistem ${esc(p.otoSaat)}'de sınavı otomatik bitirecek.</div>` : '';
-    const foot = p.bitti ? `<div><span class="pill p-ok">SINAV BİTTİ${p.oto ? ' (otomatik)' : ''}</span></div>` : p.dolu ? `<div class="row"><button class="btn" data-act="bitti" data-p="${p.id}" ${p.nedenler.length ? 'disabled' : ''}>SINAV BİTTİ</button></div>${p.nedenler.length ? `<ul class="reasons">${p.nedenler.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '';
+    const foot = p.bitti ? `<div><span class="pill p-ok">SINAV BİTTİ${p.oto ? ' (otomatik)' : ''}</span></div>` : p.dolu ? (!dg ? `<div class="small muted">SINAV BİTTİ düğmesi jüri üyesi ${sAd} ekranında.</div>` : '') + (dg ? `<div class="row"><button class="btn" data-act="bitti" data-p="${p.id}" ${p.nedenler.length ? 'disabled' : ''}>SINAV BİTTİ</button></div>` : '') + `${p.nedenler.length ? `<ul class="reasons">${p.nedenler.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : '';
     return `<div class="pair ${p.simdi ? 'now' : ''} ${p.bitti ? 'done' : ''}"><div class="ph"><b>${p.saat}${p.yedek ? ' (yedek slot)' : ''}</b><span class="pill p-acc">Bu slot: ${esc(p.set)}</span></div>${uyariK}${uy}${otoK}${foot}</div>`;
   }).join('') || '<div class="panel muted">Henüz bu jüriye çift atanmadı.</div>';
   return `<div class="stack"><div class="panel jhead"><div><div class="small muted">${esc(J.gun)} · ${esc(J.lv)} düzeyi (${J.max} puan) · saat ${esc(V.saat)}</div><h2 style="margin:0">${esc(J.ad)} · Derslik ${esc(J.room)}</h2><div class="small muted">Eşiniz: ${esc(J.es)}. Not girişi kör yapılır: HESAPLA'ya kadar eşinizin notlarını görmezsiniz.</div></div>
     <div class="row"><button class="btn sm ghost" data-act="pv" data-v="proj">Projeksiyon ekranını aç</button></div></div>
+    ${vDugmeBilgi(J, dg)}
     ${J.kapali ? `<div class="note n-acc">Bu jüride sınavlar tamamlanmıştır; size yeni öğrenci gönderilmeyecektir. Mevcut çiftinizin sınavını ve not girişini bitirip SINAV BİTTİ'ye bastıktan sonra ayrılabilirsiniz.</div>` : ''}${ek}
     ${anketKarti('S')}<div class="grid g2">${kart}</div>
     ${J.bitir ? (J.bitir.bitti ? `<div class="note n-ok">Sınav bitirildi (${esc(J.bitir.saat)}). Bütün notlarınız gönderildi. Teşekkürler.</div>`
-      : `<div class="panel row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="juriBitir" ${J.bitir.aktif ? '' : 'disabled'}>Tüm notlar girildi – Sınavı bitir</button><span class="small muted">${J.bitir.aktif ? 'Basınca jürinize yeni öğrenci gönderilmez.' : esc(J.bitir.neden || '')}</span></div>`) : ''}
+      : !dg ? `<div class="panel small muted">"Tüm notlar girildi – Sınavı bitir" düğmesi jüri üyesi ${sAd} ekranında.</div>` : `<div class="panel row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" data-act="juriBitir" ${J.bitir.aktif ? '' : 'disabled'}>Tüm notlar girildi – Sınavı bitir</button><span class="small muted">${J.bitir.aktif ? 'Basınca jürinize yeni öğrenci gönderilmez.' : esc(J.bitir.neden || '')}</span></div>`) : ''}
     <p class="small muted">Listenizde olmayan bir öğrenci kapıya gelirse: "Sorun yaşıyorum" düğmesine basın ve öğrencinin adını yazın. Öğrenciyi de kantin tarafındaki okul girişinin oradaki kayıt masasına yönlendirin.</p></div>`;
 }
 /* Jüri ekranında kısa ses (yönetim mesajı geldiğinde, bir kez) */
 let HUYAR = []; function uyar(k) { if (HUYAR.indexOf(k) >= 0) return; HUYAR.push(k); try { const A = window.AudioContext || window.webkitAudioContext; if (A) { const c = new A(); [0, 0.3].forEach(d => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 760; g.gain.value = 0.2; o.connect(g); g.connect(c.destination); o.start(c.currentTime + d); o.stop(c.currentTime + d + 0.2); }); } } catch (e) { } }
+/** Jüri düğmeleri bilgi şeridi: sorumlu üye, Devral, devir bildirimi (MehDer 30.12.2026). */
+function vDugmeBilgi(J, dg) {
+  if (J.sorumlu === undefined) return '';   // eski sunucu
+  const d = J.devir, me = esc(V.ad || '');
+  if (V.adm) return `<div class="note n-acc small">Yönetim olarak bu ekrandasınız: bütün düğmeleri kullanabilirsiniz. Düğmeler jüride ${esc(J.sorumluAd)} ekranında.</div>`;
+  if (dg) return `<div class="note n-acc small">Geldi, Gelmedi, SINAV BİTTİ ve Ek süre düğmeleri <b>sizin ekranınızda</b>. Eşiniz ${esc(J.es)} bu düğmeleri görmez; not girişini ikiniz de yaparsınız.${d && d.kim === V.ad && !d.yon ? ` Düğmeleri ${esc(d.saat)}'de devraldınız.` : ''}</div>`;
+  const bild = d ? `<div class="note n-warn"><b>${d.yon ? `Düğmeler ${esc(d.saat)}'de yönetim tarafından ${esc(d.kim)} ekranına verildi.` : `Düğmeler ${esc(d.saat)}'de ${esc(d.kim)} tarafından devralındı.`}</b></div>` : '';
+  return bild + `<div class="panel" style="border:2px solid var(--accent)"><div><b>Geldi, Gelmedi, SINAV BİTTİ ve Ek süre düğmeleri jüri üyesi ${esc(J.sorumluAd)} ekranındadır.</b> Siz yalnız not girişini yaparsınız.</div>
+    <div class="row" style="gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="devral">Devral</button><span class="small muted">Jüri arkadaşınız bu düğmeleri kullanamıyorsa (telefonu kapandı, ayrılmak zorunda kaldı vb.) düğmeleri kendi ekranınıza alabilirsiniz.</span></div></div>`;
+}
 function vWriting() {
   const Z = V.zarflar;
   if (!Z.length) return '<div class="panel">Bu sınavda writing grading göreviniz yok.</div>';
@@ -874,6 +887,7 @@ document.addEventListener('click', async e => {
     case 'tKabul': { const sel = document.getElementById('tk-' + d.id); if (!(await onayla('Takası kabul ediyorsunuz. Yönetim onaylarsa görevleriniz yer değiştirecek. Devam edilsin mi?', 'Kabul ediyorum', 'Vazgeç'))) return; b.disabled = true; return tIslem('takasYanit', { id: d.id, kabul: true, g: sel && sel.value }); }
     case 'tRed': if (!(await onayla('Takas önerisini kabul etmiyorsunuz. Emin misiniz?', 'Evet', 'Vazgeç'))) return; b.disabled = true; return tIslem('takasYanit', { id: d.id, kabul: false });
     case 'tOkudum': b.disabled = true; return tIslem('okudum', {});
+    case 'devral': if (!(await onayla('Düğmeleri devralıyorsunuz. Onaylarsanız Geldi, Gelmedi, SINAV BİTTİ, Ek süre ve Sınavı bitir düğmeleri yalnız sizin ekranınızda olur. ' + (V.juri.sorumluAd || 'Jüri arkadaşınız') + ' bu düğmeleri artık kullanamaz; bu işlemlerin hepsini siz yapacaksınız. Not girişiniz değişmez: ikiniz de kendi notunuzu girmeye devam edersiniz.', 'Devralıyorum', 'Vazgeç'))) return; b.disabled = true; return islem('devral', {});
     case 'juriBitir': if (!(await onayla('Bütün çiftlerinizin sınavı bitti ve notları girildi. Sınavı bitirdiğinizde jürinize yeni öğrenci gönderilmez. Devam edilsin mi?', 'Sınavı bitir', 'Vazgeç'))) return; b.disabled = true; return islem('juriBitir', {});
     case 'wkAc': wkA = { sid: d.sid, rol: Number(d.rol), no: d.no }; wkF = null; wkMsg = ''; wkHata = ''; window.scrollTo(0, 0); return render(true);
     case 'wkListe': wkA = null; wkF = null; wkHata = ''; return render(true);
