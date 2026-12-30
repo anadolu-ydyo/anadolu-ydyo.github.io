@@ -943,7 +943,7 @@ setInterval(async () => {
   if (pv === 'birim') return;   // birim ekranı canlı değil; dosya seçimi kaybolmasın
   const canli = pv === 'speaking' || pv === 'proj', bekleyen = (V.msj || []).some(m => m.durum === 'acik');
   const juriGunu = V.juri && !V.juri.yok;   // jüri günü: yönetim mesajları için 15 sn'de bir
-  if (!ot || !((canli && hTik % 3 === 0) || ((bekleyen || juriGunu) && hTik % 3 === 0) || hTik % 12 === 0)) return;   // MehDer 27.12.2026: canlı ekran 15 sn
+  if (!ot || !((canli && hTik % Math.max(1, Math.round((V.yenile || 15) / 5)) === 0) || ((bekleyen || juriGunu) && hTik % 3 === 0) || hTik % 12 === 0)) return;   // MehDer 27.12.2026: canlı ekran 15 sn
   try { const r = await run('apiHoca', ot); if (!r.err) { V = r; render(); } } catch (e) { }
   if (hTik % 12 === 0 && !tForm) talepYukle();
 }, 5000);

@@ -1451,6 +1451,17 @@ function vYonKul() {
     ${BEN && BEN !== 'yönetim' ? `<details><summary class="small"><b>Şifremi değiştir</b></summary><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="ks0" type="password" placeholder="Mevcut şifre" autocomplete="current-password"><input id="ks1" type="password" placeholder="Yeni şifre (en az 8)" autocomplete="new-password"><input id="ks2" type="password" placeholder="Yeni şifre (tekrar)" autocomplete="new-password"><button class="btn sm" data-act="kendiSifre">Değiştir</button></div></details>
     <details><summary class="small"><b>Ortak şifreyi değiştir</b> <span class="muted">(ilk giriş ve sıfırlamada kullanılan geçici şifre)</span></summary><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="os0" type="password" placeholder="Kendi şifreniz" autocomplete="current-password"><input id="os1" type="password" placeholder="Yeni ortak şifre (en az 8)" autocomplete="new-password"><input id="os2" type="password" placeholder="Yeni ortak şifre (tekrar)" autocomplete="new-password"><button class="btn sm" data-act="ortakSifre">Değiştir</button></div></details>` : ''}</div>`;
 }
+/* Yenileme aralıkları (MehDer 30.12.2026): değişiklik sayfalar yenilenmeden, en geç bir sonraki yenilemede geçerli olur. */
+function vYenileAyar() {
+  const Y = V.yenile; if (!Y) return '';
+  const b = (k, v, l, cur) => `<button class="btn sm ${cur === v ? '' : 'ghost'}" data-act="yenAyar" data-k="${k}" data-sn="${v}">${l}</button>`;
+  return `<div class="panel row" style="gap:6px 16px;align-items:center;flex-wrap:wrap;font-size:14px"><b>Yenileme</b>
+    <span>Jüri ekranı: ${[5, 10, 15].map(v => b('juriYenileSn', v, v + ' sn', Y.juri)).join(' ')}</span>
+    <span>Öğrenci telefonu: ${[30, 45, 60].map(v => b('ogrYenileSn', v, v + ' sn', Y.ogr)).join(' ')}</span>
+    <span>Bu ekran: ${[[0, 'kapalı'], [60, '1 dk'], [120, '2 dk'], [300, '5 dk']].map(([v, l]) => b('yonYenileSn', v, l, Y.yon)).join(' ')}</span>
+    <button class="btn sm ghost" data-act="yenSimdi">Şimdi yenile</button>
+    <span class="small muted">TV 5 sn (sabit). Yavaşlama olursa jüri ekranını 15 sn'ye çıkarın.</span></div>`;
+}
 function vCanli() {
   const head = `<tr><th>Jüri</th>${V.slotlar.map((s, i) => `<th>${s}${i === V.slotlar.length - 1 ? ' y' : ''}</th>`).join('')}</tr>`;
   const rows = V.tablo.map(j => `<tr><td><b>${esc(j.ad)}</b><br><span class="muted">${esc(j.room)} · ${j.hocalar.map(esc).join(', ')} <button class="btn sm ghost" style="padding:1px 6px;font-size:11px;min-height:0" data-act="jdAc" data-jid="${esc(j.jid || '')}" title="Gelemeyen jüri hocasının yerine yedek ya da başka bir hoca; düğmelerin hangi hocada olacağı (sorumlu üye)">değiştir · düğmeler</button></span>${j.kapali ? `<br><span class="pill p-mut">${j.kapali}'den itibaren kapandı</span>` : ''}${j.bitti ? `<br><span class="pill p-ok">Jüri sınavı bitirdi (${j.bitti})</span>` : ''}</td>${j.hucre.map(h => `<td>${h.cips.length ? h.cips.map(c => `<span class="chip ${c.c}" title="${esc(c.ad)}">${esc(c.t)}</span>`).join('') : (h.kapali ? '<span class="chip cl">kapalı</span>' : '')}</td>`).join('')}</tr>`).join('');
@@ -1471,7 +1482,7 @@ function vCanli() {
       else dzSec = null; }
     return `<div class="panel"><h3>Öğrenci durumu (düzey bazında) · rakama tıklayınca liste açılır</h3><div class="scroll"><table class="dztab">${th}${tr}</table></div>${liste}</div>`; })()
     : `<div class="stats">${V.sayilar.map(([l, n]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`;
-  return `<div class="stack">${DS}${DT}
+  return `<div class="stack">${DS}${vYenileAyar()}${DT}
     <div class="panel"><h3>Jüri ve slot tablosu · ${esc(V.gun)} · ${esc(V.saat)}</h3>${vJuriDegis()}<div class="scroll"><table class="board">${head}${rows}</table></div>
     <p class="small muted" style="margin-top:6px">Mavi: sınavda/sırada · yeşil: SINAV BİTTİ · kırmızı: gelmedi · kesikli: aktarıldı ya da jüri kapandı.</p></div>
     <div class="panel lists">${L('Eş bekleyen', V.bekleyen)}${L('Aktarılan', V.aktarilan)}${L('Geç kalan – bekliyor (en az geç kalan üstte)', V.gec)}${L('Geç kaldı – sınava alınamadı', V.alinamadi)}</div>
@@ -1665,6 +1676,8 @@ document.addEventListener('click', async e => {
         const r = await run('apiYonetimIslem', ot, 'juriHoca', jd.yeni === '_yeni' ? { jid: jd.jid, eski: jd.eski, ad: jd.ad.trim(), e: jd.e.trim() } : { jid: jd.jid, eski: jd.eski, yeni: jd.yeni });
         jdMsg = r.err || r.mesaj || ''; if (r.v) V = r.v; if (!r.hata && !r.err) jd = null; } }
     if (d.act === 'jdMsgKapat') { jdMsg = ''; }
+    if (d.act === 'yenAyar') { const r = await run('apiYonetimIslem', ot, 'yenileAyar', { k: d.k, sn: Number(d.sn) }); mesaj = r.err || r.mesaj || ''; if (r.v) V = r.v; }
+    if (d.act === 'yenSimdi') { await yukle(); }
     if (d.act === 'hiz') { const r = await run('apiYonetimIslem', ot, 'saat', { hiz: Number(d.v) }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
     if (d.act === 'saatAyarla') { const s = ($('#dsaat') || {}).value || ''; if (/^\d{1,2}:\d{2}$/.test(s)) { const r = await run('apiYonetimIslem', ot, 'saat', { saat: s }); mesaj = r.mesaj || ''; if (r.v) V = r.v; } }
     if (d.act === 'gun') { const r = await run('apiYonetimIslem', ot, 'gun', { gun: Number(d.v) }); mesaj = r.mesaj || ''; if (r.v) V = r.v; }
@@ -1690,7 +1703,8 @@ document.addEventListener('click', async e => {
   } catch (err) { hataGoster(err); }
   render();
 });
-setInterval(() => { tik++; if (V && (!V.rol || V.rol === 'tam') && tab === 'canli' && tik % 24 === 0) yukle(); }, 5000);   // MehDer 27.12.2026: yalnız Canlı durum, 2 dk'da bir   // birim ekranı canlı değil (dosya seçimi kaybolmasın)
+setInterval(() => { tik++; if (V && (!V.rol || V.rol === 'tam') && tab === 'canli' && yonAralik() > 0 && tik % Math.max(1, Math.round(yonAralik() / 5)) === 0) yukle(); }, 5000);
+function yonAralik() { return V && V.yenile && V.yenile.yon != null ? V.yenile.yon : 120; }   // MehDer 27.12.2026: yalnız Canlı durum, 2 dk'da bir   // birim ekranı canlı değil (dosya seçimi kaybolmasın)
 yukle();
 </script>
 </body></html>

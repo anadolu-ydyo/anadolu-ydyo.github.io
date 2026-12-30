@@ -620,7 +620,9 @@ const OTO = {
 
 <script>
 const KOD = $('#app').dataset.c || '';
-let oturum = null, sonG = null, mesaj = '', yanlis = '', timer = null;
+let oturum = null, sonG = null, mesaj = '', yanlis = '', timer = null, aralik = 45;
+/* Yenileme aralığı yönetimden gelir (MehDer 30.12.2026): sayfa yenilenmeden yeni aralığa geçer. */
+function aralikAyarla(sn) { sn = Number(sn); if (!(sn >= 10) || sn === aralik) return; aralik = sn; if (timer) { clearInterval(timer); timer = setInterval(yenile, aralik * 1000); } }
 let dil = store.get('dil'), dilEkrani = !dil;            // ilk açılışta dil seçimi
 let skat = null, yazAcik = false, sorunNo = '', sorunMetin = '', sonHata = '', sonNo = '';
 let sorunAcik = false, sorunMesaj = '', sorunTamam = null, mesajlar = [], anket = { l: [] }, anketMesaj = '';
@@ -829,7 +831,7 @@ async function mesajYenile() {
 async function yenile() {
   await mesajYenile();
   if (oturum) {
-    try { const r = await run('apiOgrenciDurum', oturum.no, oturum.anahtar); if (r.err) { store.del('ogr'); oturum = null; } else { sonG = r.g; if (r.g && r.g.sy) SY = true; } $('#hata').hidden = true; } catch (e) { hataGoster(e); }
+    try { const r = await run('apiOgrenciDurum', oturum.no, oturum.anahtar); if (r.err) { store.del('ogr'); oturum = null; } else { sonG = r.g; if (r.g && r.g.sy) SY = true; if (r.yenile) aralikAyarla(r.yenile); } $('#hata').hidden = true; } catch (e) { hataGoster(e); }
   }
   /* Yük azaltma (MehDer, 27.12.2026 10:26): sınavı biten ya da alınamayan öğrencide yoklama durur; sayfa yenilenirse yeniden başlar. */
   const kd = sonG && sonG.kod;
@@ -901,6 +903,6 @@ document.addEventListener('click', async e => {
   if (a === 'erken') { b.disabled = true; try { const r = await run('apiErken', oturum.no, oturum.anahtar); if (r.g) sonG = r.g; } catch (err) { hataGoster(err); } render(); }
 });
 render(); yenile(); /* yük azaltma (MehDer 27.12.2026): 45 sn, telefonlar aynı anda yoklamasın diye rastgele başlangıç */
-setTimeout(() => { if (timer !== false) timer = setInterval(yenile, 45000); }, Math.random() * 20000);
+setTimeout(() => { if (timer !== false) timer = setInterval(yenile, aralik * 1000); }, Math.random() * 20000);
 </script>
 </body></html>
