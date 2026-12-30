@@ -786,7 +786,8 @@ function vWAyar() {
   const W = SD.writing; if (!wAy || wAySid !== SD.id) { wAy = JSON.parse(JSON.stringify(W.ayar)); wAySid = SD.id; }
   const i = (p, ek) => `<input data-wa="${p}" value="${sE(wAyGet(p) == null ? '' : wAyGet(p))}" ${ek || ''}>`, ta = (p, r) => `<textarea data-wa="${p}" rows="${r || 3}" style="width:100%">${sE(wAyGet(p) || '')}</textarea>`;
   const sorular = W.soruLv.map(lv => `<div class="panel stack" style="gap:6px"><b class="small">${lv === 'Tek' ? 'Soru kökü' : lv + ' düzeyi soru kökü'}</b>${ta('soru.' + lv + '.metin', 3)}
-    <label class="f small" style="margin:0">Kelime sınırı (ör. 250-300; kâğıtta "Write 250-300 words.")${i('soru.' + lv + '.kelime', 'style="width:140px"')}</label></div>`).join('');
+    <div class="row" style="gap:12px;flex-wrap:wrap"><label class="f small" style="margin:0">Kelime sınırı (ör. 250-300; kâğıtta "Write 250-300 words.")${i('soru.' + lv + '.kelime', 'style="width:140px"')}</label>${lv === 'Tek' ? '' : `<label class="f small" style="margin:0">Bu düzeyin süresi (dakika; boşsa genel süre)${i('soru.' + lv + '.sure', 'type="number" min="0" max="300" style="width:90px"')}</label>`}</div>
+      <span class="small muted">Büyük puntoyla basılacak satırı [[ ve ]] arasına yazın (ör. [["Is it better to live alone?"]]); diğer satırlar normal punto. Satır sonları korunur.</span></div>`).join('');
   const eksik = W.soruLv.filter(lv => !((W.ayar.soru || {})[lv] || {}).metin);
   return `<details class="panel" ${det('wka', !!eksik.length)}><summary><b class="small">Cevap kâğıdı ayarları</b> ${eksik.length ? `<span class="pill p-warn">soru kökü yok: ${sE(eksik.join(', '))}</span>` : '<span class="pill p-ok">tamam</span>'}</summary><div class="stack" style="margin-top:8px">
     <label class="f">Süre (dakika)${i('sure', 'type="number" min="0" max="300" style="width:90px"')}</label>
@@ -1097,15 +1098,23 @@ function wKimlikResmi(K, k) {
     x.lineWidth = 0.7 * W_PX; x.strokeRect(150 * W_PX, 0.5 * W_PX, 39.5 * W_PX, 21 * W_PX);   // sıra numarası kutusu (göze çarpsın)
     wYaz(x, 'SEAT NUMBER', 169.75, 2, 9, 'bold', 'center'); wYaz(x, String(k.sira || ''), 169.75, 6.3, 38, 'bold', 'center');
     wYaz(x, 'GRADE', 133, 25, 9.5, 'bold'); wYaz(x, ':  ______ / 20', 150, 25, 9.5, 'bold'); wYaz(x, ':  ______ / 100', 150, 31, 9.5, 'bold');
-    if (A.sure) wYaz(x, 'DURATION: ' + A.sure + ' minutes', 190, 37.5, 9.5, 'bold', 'right');
+    const sure = (K.hazirlik && ((A.soru || {})[k.lv] || {}).sure) || A.sure;   // düzeye göre süre (MehDer 30.12.2026)
+    if (sure) wYaz(x, 'DURATION: ' + sure + ' minutes', 190, 37.5, 9.5, 'bold', 'right');
   });
 }
 /** Soru bölümü (düzeye göre; grader görür): soru metni + kelime sınırı. Döner { url, h } (genişlik 160 mm) */
+function wSoruSatirlari(metin) {   // [[...]] içindeki paragraf büyük punto (13, kalın), diğerleri normal (10.5); boş satır = küçük ara. İşaret yoksa eski görünüm (10.5 kalın). MehDer 30.12.2026
+  const m = String(metin || ''), isaretli = /\[\[[\s\S]*?\]\]/.test(m), c0 = document.createElement('canvas').getContext('2d'), out = [];
+  if (!isaretli) { c0.font = wFont(10.5, 'bold'); wSar(c0, m, 190).forEach(s => out.push({ s, f: wFont(10.5, 'bold'), h: 5.6 })); return out; }
+  m.replace(/\r/g, '').split('\n').forEach(p => { const t = p.trim(); if (!t) { out.push({ s: '', f: '', h: 2.5 }); return; }
+    const b = /^\[\[([\s\S]*)\]\]$/.exec(t), f = b ? wFont(13, 'bold') : wFont(10.5); c0.font = f; wSar(c0, b ? b[1].trim() : t.replace(/\[\[|\]\]/g, ''), 190).forEach(s => out.push({ s, f, h: b ? 6.8 : 5.2 })); });
+  return out;
+}
 function wSoruResmi(q) {
-  const c0 = document.createElement('canvas').getContext('2d'); c0.font = wFont(10.5, 'bold'); const L = wSar(c0, q.metin, 190);
-  const h = L.length * 5.6 + (q.kelime ? 8 : 1) + 1;
-  return { h, url: wTuval(190, h, x => { x.font = wFont(10.5, 'bold'); L.forEach((s, i) => x.fillText(s, 0, (1 + i * 5.6) * W_PX));
-    if (q.kelime) { const y = (2.5 + L.length * 5.6) * W_PX; x.font = wFont(10); x.fillText('Write ', 0, y); const w1 = x.measureText('Write ').width; x.font = wFont(10, 'bold'); x.fillText(q.kelime, w1, y); const w2 = x.measureText(q.kelime).width; x.font = wFont(10); x.fillText(' words.', w1 + w2, y); } }) };
+  const L = wSoruSatirlari(q.metin), top = L.reduce((a, r) => a + r.h, 0) + (L.some(r => r.h === 6.8) ? 1.5 : 0);   // işaretli düzende kelime satırından önce küçük ara
+  const h = top + (q.kelime ? 8 : 1) + 1;
+  return { h, url: wTuval(190, h, x => { let yy = 1; L.forEach(r => { if (r.s) { x.font = r.f; x.fillText(r.s, 0, yy * W_PX); } yy += r.h; });
+    if (q.kelime) { const y = (1.5 + top) * W_PX; x.font = wFont(10); x.fillText('Write ', 0, y); const w1 = x.measureText('Write ').width; x.font = wFont(10, 'bold'); x.fillText(q.kelime, w1, y); const w2 = x.measureText(q.kelime).width; x.font = wFont(10); x.fillText(' words.', w1 + w2, y); } }) };
 }
 function wNotResmi(metin) {
   const c0 = document.createElement('canvas').getContext('2d'); c0.font = wFont(8.5); const L = wSar(c0, metin, 190), h = L.length * 3.8 + 1;
