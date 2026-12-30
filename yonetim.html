@@ -573,7 +573,7 @@ function vTercihKilitli() {
 }
 /* ---------- öğrenci / aday listesi ---------- */
 const SUT = { no: /^(öğrenci\s*no|ogrenci\s*no|öğrenci\s*numarası|numara|no|student\s*(no|id|number))$/i, ad: /^(ad\s*soyad|adı\s*soyadı|ad-soyad|adsoyad|ad\s*ve\s*soyad|name|full\s*name)$/i,
-  adi: /^(ad|adı|isim)$/i, soyadi: /^(soyad|soyadı)$/i, cls: /^(sınıf|sinif|şube|sube|grup|class)$/i, lv: /^(düzey|duzey|kur|seviye|level)$/i };
+  adi: /^(ad|adı|isim)$/i, soyadi: /^(soyad|soyadı)$/i, cls: /^(sınıf|sinif|şube|sube|grup|class)$/i, lv: /^(düzey|duzey|kur|seviye|level)$/i, grp: /^(derslik\s*grubu|oda\s*grubu)$/i };   // derslik grubu: düzey içi karışık yerleşim (30.12.2026)
 function listeOku(rows) {
   let bi = -1, kol = {};
   for (let i = 0; i < Math.min(rows.length, 15) && bi < 0; i++) { const r = rows[i].map(x => String(x == null ? '' : x).trim()); const k = {};
@@ -581,7 +581,7 @@ function listeOku(rows) {
     if (k.no != null && (k.ad != null || k.adi != null)) { bi = i; kol = k; } }
   if (bi < 0) return { hata: 'Başlık satırı bulunamadı. Sütunlardan biri "Öğrenci No", biri "Ad Soyad" (ya da "Ad" + "Soyad") olmalı.' };
   const L = rows.slice(bi + 1).map(r => ({ no: String(r[kol.no] == null ? '' : r[kol.no]).trim(), ad: kol.ad != null ? String(r[kol.ad] || '') : (String(r[kol.adi] || '') + ' ' + String(kol.soyadi != null ? r[kol.soyadi] || '' : '')).trim(),
-    cls: kol.cls != null ? String(r[kol.cls] || '') : '', lv: kol.lv != null ? String(r[kol.lv] || '') : '' })).filter(x => x.no || x.ad);
+    cls: kol.cls != null ? String(r[kol.cls] || '') : '', lv: kol.lv != null ? String(r[kol.lv] || '') : '', grp: kol.grp != null ? String(r[kol.grp] || '') : '' })).filter(x => x.no || x.ad);
   return { L, kol: Object.keys(kol).join(', ') };
 }
 function vListe() {
